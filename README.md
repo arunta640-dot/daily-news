@@ -11,8 +11,9 @@ Everyday news (India, Bahrain & Gulf, World, Economy, Health, Technology, Scienc
 ## Phone notifications (ntfy, free, no account)
 1. Install the **ntfy** app (Android: Play Store; iPhone: App Store).
 2. In the app tap **+**, subscribe to a topic with a long random name, e.g. `news-k7p2x9qv4m8d` (anyone who knows the name can read it, so keep it private and hard to guess).
-3. In GitHub: **Settings > Secrets and variables > Actions**, add secret `NTFY_TOPIC` with that name. Optional: `NEWS_APP_URL` (your Streamlit app link, opened when you tap the notification).
-4. **Actions > Daily news > Run workflow** to test. After that it runs every day at 06:00 Bahrain time.
+3. In GitHub: **Settings > Secrets and variables > Actions**, add secret `NTFY_TOPIC` with that name (a *repository* secret, exact spelling).
+4. **Actions > Daily news > Run workflow**, tick **test_only**, run. Your phone should buzz within seconds. If the run goes red, the log says why. After that it runs every day at 06:00 Bahrain time.
+5. If the test run is green but nothing arrives: the topic in the app differs from the secret (compare character by character), or Android is stopping the ntfy app (turn off battery optimisation for ntfy and allow notifications).
 
 GitHub may delay scheduled runs by some minutes. To change the time, edit the `cron` line (it is in UTC; Bahrain is UTC+3).
 
@@ -26,10 +27,14 @@ The first tab, **Must know**, is for days you forgot to read. It shows one short
 
 The **Today** tab has all categories, including the **Explained** section (background articles from Indian Express Explained, The Conversation and The Guardian Long Read, marked "Explainer").
 
-## Web page
+## Web page (always on, GitHub Pages)
+The daily run builds `site/index.html` and publishes it on GitHub Pages at `https://<your-user>.github.io/<repo>/`. The notification opens that link, and it never sleeps. One-time setup: **Settings > Pages > Source: GitHub Actions**. The notification is sent only after the page is live.
+
+Why not Streamlit? Free Streamlit Community Cloud apps sleep after about 12 hours without a visitor, and a once-a-day tap is not enough to keep one awake. `app.py` is still here if you want the live **Refresh** button, but the notification no longer depends on it.
+
 Mobile-first reader: one top story, category chips, a coloured line per category, and dots showing how many outlets reported each story (a tick for official sources). Look and feel lives in `news_ui.py`; colours are at the top of its CSS. It follows your phone's light or dark mode.
 
-Deploy `app.py` on Streamlit Community Cloud, or run `pip install -r requirements.txt && streamlit run app.py`. The page is public news only, with no personal data.
+Optional live version: run `pip install -r requirements.txt && streamlit run app.py`. The page is public news only, with no personal data.
 
 ## Terminal
 `python daily_news.py --print` (today) and `python weekly_news.py --print` (must-know list)

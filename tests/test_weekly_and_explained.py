@@ -105,6 +105,29 @@ class NotifyTests(unittest.TestCase):
     def test_no_topic_prints_instead(self):
         self.assertFalse(notify.push("t", "b"))
 
+    @patch.dict(os.environ, {"NTFY_TOPIC": "", "NTFY_REQUIRED": "1"}, clear=False)
+    def test_missing_topic_fails_loudly_in_workflows(self):
+        with self.assertRaises(SystemExit):
+            notify.push("t", "b")
+
+    @patch("notify.time.sleep")
+    @patch.dict(os.environ, {"NTFY_TOPIC": "t-test", "NTFY_REQUIRED": "1"}, clear=False)
+    @patch("notify.urllib.request.urlopen", side_effect=OSError("boom"))
+    def test_failed_send_retries_then_fails(self, urlopen, _sleep):
+        with self.assertRaises(SystemExit):
+            notify.push("t", "b")
+        self.assertEqual(urlopen.call_count, 3)
+
+
+class SiteTests(unittest.TestCase):
+    def test_page_contains_both_tabs(self):
+        import build_site
+        digest = {"generated_at": "2026-11-29T03:00:00+00:00", "sections": {}, "feeds_ok": 1, "feeds_total": 2,
+                  "total_stories": 0, "unconfirmed_dropped": 0}
+        out = build_site.render(digest, {"from": None, "to": None, "days_covered": 0, "stories": []})
+        self.assertIn('id="must"', out)
+        self.assertIn('id="today"', out)
+
 
 if __name__ == "__main__":
     unittest.main()

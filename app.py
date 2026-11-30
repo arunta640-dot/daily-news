@@ -18,11 +18,7 @@ def get_daily_news():
 
 
 def get_must_know(digest):
-    history = news_history.load_days(days=7)
-    today = digest["generated_at"][:10]
-    if digest["sections"] and today not in {d["date"] for d in history}:
-        history.append({"date": today, "sections": digest["sections"]})  # include today's live news
-    return news_history.build_must_know(history)
+    return news_history.must_know_with_today(digest)
 
 
 with st.spinner("Reading news feeds..."):

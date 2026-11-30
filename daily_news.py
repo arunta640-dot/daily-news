@@ -18,9 +18,15 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--print", action="store_true")
     ap.add_argument("--save", action="store_true")
-    ap.add_argument("--json")
+    ap.add_argument("--json", help="write the digest to this file")
+    ap.add_argument("--from-json", help="use a digest saved earlier instead of fetching the feeds")
+    ap.add_argument("--no-notify", action="store_true", help="build and save only, do not push")
     args = ap.parse_args()
-    digest = news_engine.build_digest()
+    if args.from_json:
+        with open(args.from_json, encoding="utf-8") as fh:
+            digest = json.load(fh)
+    else:
+        digest = news_engine.build_digest()
     if args.json:
         with open(args.json, "w", encoding="utf-8") as fh:
             json.dump(digest, fh, ensure_ascii=False, indent=2)
@@ -28,6 +34,6 @@ if __name__ == "__main__":
         news_history.save_digest(digest)
     if args.print:
         print(news_engine.to_text(digest))
-    else:
+    elif not args.no_notify:
         local = dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=3)
         notify.push(f"Daily News {local:%d %b}", news_engine.to_notification(digest))

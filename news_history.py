@@ -92,3 +92,12 @@ def must_know_text(result, limit=3500):
         span = f" ({s['days_seen']} days in the news)" if s["days_seen"] > 1 else ""
         lines.append(f"- [{s['category']}] {s['title']}{span}")
     return "\n".join(lines).encode("utf-8")[:limit].decode("utf-8", errors="ignore")
+
+
+def must_know_with_today(digest, directory=HISTORY_DIR, days=7):
+    """Last `days` saved days plus today's live digest, as the Must know list."""
+    history = load_days(directory=directory, days=days)
+    today = digest["generated_at"][:10]
+    if digest["sections"] and today not in {d["date"] for d in history}:
+        history.append({"date": today, "sections": digest["sections"]})
+    return build_must_know(history)
