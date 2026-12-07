@@ -127,10 +127,13 @@ class EngineTests(unittest.TestCase):
         feeds = {a["url"]: rss(
             ("البحرين تطلق مبادرة جديدة", "https://bna.bh/ar/1", "خبر محلي", when(1)),
             ("Bahrain launches a new public initiative", "https://bna.bh/en/2", "A new local initiative", when(2)),
+            ("Manama announces new public transport plan", "https://bna.bh/en/3", "خبر محلي", when(3)),
         )}
         d = digest(feeds, [a])
         self.assertEqual([s["title"] for s in d["sections"]["Bahrain"]],
-                         ["Bahrain launches a new public initiative"])
+                         ["Bahrain launches a new public initiative",
+                          "Manama announces new public transport plan"])
+        self.assertEqual(d["sections"]["Bahrain"][1]["summary"], "")
         self.assertEqual(d["source_report"]["Bahrain source [Bahrain]"]["language_filtered"], 1)
         self.assertTrue(ne._contains_arabic("البحرين"))
         self.assertFalse(ne._contains_arabic("Bahrain"))
