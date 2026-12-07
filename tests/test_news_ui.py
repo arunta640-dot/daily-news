@@ -42,8 +42,8 @@ if __name__ == "__main__":
 
 class LeadTests(unittest.TestCase):
     def test_lead_prefers_wide_coverage_and_avoids_incidents(self):
-        local = story("Five killed after ambulance collides with pickup truck", n=2, score=50)
-        wide = story("Government announces national vaccination drive", n=4, score=20)
+        local = story("Five killed after ambulance collides with pickup truck", n_sources=2, score=50)
+        wide = story("Government announces national vaccination drive", n_sources=4, score=20)
         self.assertEqual(news_ui.pick_lead([local, wide])["title"], wide["title"])
 
     def test_lead_falls_back_when_only_weak_stories(self):
