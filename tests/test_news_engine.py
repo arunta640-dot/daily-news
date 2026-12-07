@@ -132,6 +132,9 @@ class EngineTests(unittest.TestCase):
         self.assertEqual([s["title"] for s in d["sections"]["Bahrain"]],
                          ["Bahrain launches a new public initiative"])
         self.assertEqual(d["source_report"]["Bahrain source [Bahrain]"]["language_filtered"], 1)
+        self.assertTrue(ne._contains_arabic("البحرين"))
+        self.assertFalse(ne._contains_arabic("Bahrain"))
+        self.assertTrue(ne._contains_arabic("English text مع نص عربي"))
 
 
     def test_broken_feed_does_not_stop_others(self):
