@@ -2,6 +2,10 @@ name: RSS source audit
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - "source_audit.py"
+      - ".github/workflows/source_audit.yml"
   schedule:
     - cron: "0 4 * * 1" # Monday 07:00 Bahrain time
 
