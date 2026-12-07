@@ -101,8 +101,8 @@ def unwanted_reason(title, summary, url):
 
 def _contains_arabic(text):
     """True when text contains Arabic-script characters; this personal reader is English-only."""
-    return any("\\u0600" <= ch <= "\\u06ff" or "\\u0750" <= ch <= "\\u077f"
-               or "\\u08a0" <= ch <= "\\u08ff" for ch in (text or ""))
+    return any("\u0600" <= ch <= "\u06ff" or "\u0750" <= ch <= "\u077f"
+               or "\u08a0" <= ch <= "\u08ff" for ch in (text or ""))
 
 
 def _tokens(title):
