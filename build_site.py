@@ -85,6 +85,10 @@ if __name__ == "__main__":
     else:
         digest = news_engine.build_digest()
     os.makedirs(args.out, exist_ok=True)
+    archive_history = news_history.load_days(days=30)
+    today = digest["generated_at"][:10]
+    if digest["sections"] and today not in {day["date"] for day in archive_history}:
+        archive_history.append({"date": today, "sections": digest["sections"]})
     with open(os.path.join(args.out, "index.html"), "w", encoding="utf-8") as fh:
-        fh.write(render(digest, news_history.must_know_with_today(digest), news_history.load_days(days=30)))
+        fh.write(render(digest, news_history.must_know_with_today(digest), archive_history))
     print(f"wrote {args.out}/index.html ({digest['total_stories']} stories)")
