@@ -40,8 +40,15 @@ function setupSearch(pane){
    const matchCat=category==='all'||card.dataset.category===category;
    card.hidden=!(matchText&&matchCat);
   });
+  pane.querySelectorAll('.sec').forEach(section=>{
+   section.hidden=!section.querySelector('.searchable-story:not([hidden])');
+  });
   pane.querySelectorAll('.archive-day').forEach(day=>{
    day.hidden=!day.querySelector('.searchable-story:not([hidden])');
+  });
+  pane.querySelectorAll('.archive-date-chip').forEach(chip=>{
+   const target=pane.querySelector('#'+CSS.escape(chip.dataset.dateTarget));
+   chip.hidden=!target||target.hidden;
   });
   if(empty)empty.hidden=cards.some(card=>!card.hidden);
  }
@@ -53,6 +60,10 @@ function setupSearch(pane){
  }));
 }
 panes.forEach(setupSearch);
+document.querySelectorAll('.archive-date-chip').forEach(chip=>chip.addEventListener('click',()=>{
+ const target=document.getElementById(chip.dataset.dateTarget);
+ if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
+}));
 show(['today','archive'].includes(location.hash.slice(1))?location.hash.slice(1):'must');
 """
 
