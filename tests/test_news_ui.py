@@ -79,3 +79,27 @@ class ReaderEnhancementTests(unittest.TestCase):
         self.assertIn("7-day catch-up", out)
         self.assertIn("5 saved daily editions available", out)
         self.assertIn('class="story-search"', out)
+
+    def test_article_title_and_each_publisher_have_separate_links(self):
+        item = story("Readable headline")
+        item["sources"] = [
+            {"name": "Publisher One", "url": "https://one.example/news"},
+            {"name": "Publisher Two", "url": "https://two.example/news"},
+        ]
+        d = {"sections": {"World": [item]}, "total_stories": 1,
+             "unconfirmed_dropped": 0, "feeds_ok": 1, "feeds_total": 1}
+        out = news_ui.page_html(d, NOW)
+        self.assertIn('href="https://one.example/news"', out)
+        self.assertIn('href="https://two.example/news"', out)
+        self.assertIn('class="source-link"', out)
+        self.assertIn('class="hl" href="https://a.com/1"', out)
+
+    def test_archive_has_quick_date_navigation(self):
+        history = [
+            {"date": "2026-11-19", "sections": {"World": [story("Earlier headline")]}},
+            {"date": "2026-11-20", "sections": {"World": [story("Later headline")]}},
+        ]
+        out = news_ui.archive_html(history, NOW)
+        self.assertIn('class="archive-nav"', out)
+        self.assertIn('data-date-target="archive-2026-11-20"', out)
+        self.assertIn('id="archive-2026-11-19"', out)
