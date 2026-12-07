@@ -25,13 +25,39 @@ main{max-width:720px;margin:0 auto;padding:.9rem 16px 4rem}
 
 SCRIPT = """
 const tabs=[...document.querySelectorAll('.tabs button')],panes=[...document.querySelectorAll('.pane')];
-function show(id){tabs.forEach(t=>t.setAttribute('aria-selected',t.dataset.t===id));panes.forEach(p=>p.hidden=p.id!==id);}
+function show(id){tabs.forEach(t=>t.setAttribute('aria-selected',String(t.dataset.t===id)));panes.forEach(p=>p.hidden=p.id!==id);}
 tabs.forEach(t=>t.addEventListener('click',()=>{show(t.dataset.t);history.replaceState(null,'','#'+t.dataset.t);}));
-show(location.hash==='#today'?'today':'must');
+function setupSearch(pane){
+ const input=pane.querySelector('.story-search'),chips=[...pane.querySelectorAll('.filter-chip')],empty=pane.querySelector('.no-results');
+ if(!input)return;
+ let category='all';
+ function apply(){
+  const q=input.value.trim().toLocaleLowerCase();
+  const cards=[...pane.querySelectorAll('.searchable-story')];
+  cards.forEach(card=>{
+   const text=card.textContent.toLocaleLowerCase();
+   const matchText=!q||text.includes(q);
+   const matchCat=category==='all'||card.dataset.category===category;
+   card.hidden=!(matchText&&matchCat);
+  });
+  pane.querySelectorAll('.archive-day').forEach(day=>{
+   day.hidden=!day.querySelector('.searchable-story:not([hidden])');
+  });
+  if(empty)empty.hidden=cards.some(card=>!card.hidden);
+ }
+ input.addEventListener('input',apply);
+ chips.forEach(chip=>chip.addEventListener('click',()=>{
+  category=chip.dataset.filter;
+  chips.forEach(c=>c.setAttribute('aria-pressed',String(c===chip)));
+  apply();
+ }));
+}
+panes.forEach(setupSearch);
+show(['today','archive'].includes(location.hash.slice(1))?location.hash.slice(1):'must');
 """
 
 
-def render(digest, must_know):
+def render(digest, must_know, archive_history=None):
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -39,10 +65,12 @@ def render(digest, must_know):
 <title>Daily News</title>
 <style>{news_ui.CSS}{PAGE_CSS}</style></head>
 <body><main>
-<div class="tabs" role="tablist"><button role="tab" data-t="must" aria-selected="true">Must know</button>
-<button role="tab" data-t="today" aria-selected="false">Today</button></div>
+<div class="tabs" role="tablist" aria-label="News sections"><button role="tab" data-t="must" aria-selected="true">Must know</button>
+<button role="tab" data-t="today" aria-selected="false">Today</button>
+<button role="tab" data-t="archive" aria-selected="false">Archive</button></div>
 <div class="pane" id="must">{news_ui.must_know_html(must_know)}</div>
 <div class="pane" id="today" hidden>{news_ui.page_html(digest)}</div>
+<div class="pane" id="archive" hidden>{news_ui.archive_html(archive_history or [])}</div>
 </main><script>{SCRIPT}</script></body></html>"""
 
 
@@ -58,5 +86,5 @@ if __name__ == "__main__":
         digest = news_engine.build_digest()
     os.makedirs(args.out, exist_ok=True)
     with open(os.path.join(args.out, "index.html"), "w", encoding="utf-8") as fh:
-        fh.write(render(digest, news_history.must_know_with_today(digest)))
+        fh.write(render(digest, news_history.must_know_with_today(digest), news_history.load_days(days=30)))
     print(f"wrote {args.out}/index.html ({digest['total_stories']} stories)")
