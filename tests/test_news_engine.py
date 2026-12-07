@@ -101,7 +101,7 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(d["source_report"]["A [Health]"]["unwanted"], 4)
 
     def test_keyword_scoped_feed(self):
-        g = src("Gulf feed", "a.com", "Bahrain & Gulf", keywords=("bahrain", "gulf"))
+        g = src("Gulf feed", "a.com", "Bahrain", keywords=("bahrain", "gulf"))
         feeds = {g["url"]: rss(("Bahrain opens new causeway lane", "https://a.com/1", "d", when(1)),
                                ("Parliament debates budget in Europe", "https://a.com/2", "d", when(1)))}
         d = digest(feeds, [g])
