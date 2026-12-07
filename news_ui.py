@@ -71,6 +71,22 @@ div[data-baseweb="tab-border"]{background-color:var(--line)!important}
 .foot{color:var(--muted);font-size:.88rem;margin-top:2.4rem}
 @media (prefers-reduced-motion:no-preference){.lead{animation:rise .5s ease-out both}}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* Reader tools */
+.tabs{position:sticky;top:0;z-index:20;background:var(--bg);padding-top:.2rem}
+.toolbar{margin:.7rem 0 1rem}
+.story-search{display:block;width:100%;min-height:46px;border:1px solid var(--line);border-radius:13px;padding:.7rem .9rem;background:var(--surface);color:var(--ink);font:inherit;font-size:1rem;outline:none}
+.story-search:focus{border-color:var(--official);box-shadow:0 0 0 3px color-mix(in srgb,var(--official) 20%,transparent)}
+.filterbar{display:flex;gap:.45rem;overflow-x:auto;padding:.65rem 0 .2rem;scrollbar-width:none}
+.filterbar::-webkit-scrollbar{display:none}
+.filter-chip{flex:none;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);padding:.45rem .8rem;min-height:36px;font:inherit;font-size:.86rem;cursor:pointer}
+.filter-chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:700}
+.no-results{padding:1rem;border:1px dashed var(--line);border-radius:12px;color:var(--muted);margin:1rem 0}
+.archive-day{margin:1.4rem 0 2rem;scroll-margin-top:5rem}
+.dn .archive-day h2{font-size:1.15rem;font-weight:800;border-bottom:1px solid var(--line);padding:0 0 .55rem!important;margin:0 0 .35rem}
+.archive-cat{font-size:.88rem;font-weight:700;color:var(--c);margin:.8rem 0 .1rem}
+.searchable-story[hidden],.lead[hidden],.sec[hidden],.archive-day[hidden]{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:420px){.block-container{padding-left:13px!important;padding-right:13px!important}.story .hl{font-size:1.08rem}.lead{padding:1.15rem 1rem .95rem}}
 """
 
 
@@ -112,14 +128,14 @@ def _slug(cat):
 def lead_html(story, now):
     cls = CAT_CLASS.get(story["category"], "c-world")
     summary = f'<p class="sum">{_e(story["summary"])}</p>' if story["summary"] else ""
-    return (f'<a class="lead {cls}" href="{_e(story["url"])}" target="_blank" rel="noopener">'
+    return (f'<a class="lead searchable-story {cls}" data-category="{_e(story["category"])}" href="{_e(story["url"])}" target="_blank" rel="noopener">'
             f'<div class="cat">{_e(story["category"])}</div><div class="hl">{_e(story["title"])}</div>'
             f'{summary}{_meta(story, now)}</a>')
 
 
 def story_html(story, now):
     summary = f'<p class="sum">{_e(story["summary"])}</p>' if story["summary"] else ""
-    return (f'<a class="story" href="{_e(story["url"])}" target="_blank" rel="noopener">'
+    return (f'<a class="story searchable-story" data-category="{_e(story["category"])}" href="{_e(story["url"])}" target="_blank" rel="noopener">'
             f'<div class="hl">{_e(story["title"])}</div>{summary}{_meta(story, now)}</a>')
 
 
@@ -128,23 +144,59 @@ def _must_know_story_html(story):
     summary = f'<p class="sum">{_e(story["summary"])}</p>' if story["summary"] else ""
     why = f'In the news for {story["days_seen"]} days' if story["days_seen"] > 1 else ""
     names = _e(", ".join(s["name"] for s in story["sources"]))
-    return (f'<a class="story mk {cls}" href="{_e(story["url"])}" target="_blank" rel="noopener">'
+    return (f'<a class="story mk searchable-story {cls}" data-category="{_e(story["category"])}" href="{_e(story["url"])}" target="_blank" rel="noopener">'
             f'<div class="cat">{_e(story["category"])}</div><div class="hl">{_e(story["title"])}</div>{summary}'
             f'<div class="meta">{_confirmation(story)}{f"<span><b>{_e(why)}</b></span>" if why else ""}'
             f'<span class="src">{names}</span></div></a>')
 
 
+def search_toolbar(categories, placeholder="Search headlines and summaries…"):
+    chips = ['<button class="filter-chip" type="button" data-filter="all" aria-pressed="true">All</button>']
+    chips.extend(f'<button class="filter-chip" type="button" data-filter="{_e(cat)}" aria-pressed="false">{_e(cat)}</button>' for cat in categories)
+    return ('<div class="toolbar"><label><span class="sr-only">Search stories</span>'
+            f'<input class="story-search" type="search" autocomplete="off" placeholder="{_e(placeholder)}"></label>'
+            f'<div class="filterbar" aria-label="Filter by category">{"".join(chips)}</div>'
+            '<p class="no-results" hidden>No stories match your search. Try another word or category.</p></div>')
+
+
 def must_know_html(result):
     parts = ['<div class="dn"><div class="mast"><h1>Must know</h1>']
     if result["stories"]:
-        parts.append(f'<div class="date">Last {result["days_covered"]} day{"s" if result["days_covered"] != 1 else ""} of news</div>'
-                     '<div class="state">The most important stories first. Missed a few days? Start here.</div></div>')
+        parts.append(f'<div class="date">7-day catch-up</div>'
+                     f'<div class="state">{result["days_covered"]} saved daily editions available. The most important stories first.</div></div>')
+        parts.append(search_toolbar(sorted({s["category"] for s in result["stories"]})))
         parts.append("".join(_must_know_story_html(s) for s in result["stories"]))
     else:
         parts.append('</div><div class="empty"><strong>Nothing qualifies yet</strong>'
                      'Stories appear here when an official source or several outlets report them, or when they stay in the news for days.</div>')
     parts.append('<p class="foot">Only India, Bahrain &amp; Gulf, World, Economy and Health stories are considered. '
                  'Sports, technology and science stay in Today.</p></div>')
+    return "".join(parts)
+
+
+def archive_html(history, now=None):
+    now = now or dt.datetime.now(dt.timezone.utc)
+    days = list(reversed(history or []))
+    categories = sorted({cat for day in days for cat in day.get("sections", {})})
+    parts = ['<div class="dn"><div class="mast"><h1>News archive</h1>'
+             '<div class="date">Previous editions</div>'
+             '<div class="state">Browse saved stories from up to the last 30 days.</div></div>',
+             search_toolbar(categories, "Search the news archive…")]
+    if not days:
+        parts.append('<div class="empty"><strong>No archived editions yet</strong>Daily editions will appear here after the next news update.</div>')
+    for day in days:
+        try:
+            label = dt.date.fromisoformat(day["date"]).strftime("%A, %d %B %Y")
+        except (KeyError, ValueError):
+            label = day.get("date", "Previous edition")
+        parts.append(f'<section class="archive-day"><h2>{_e(label)}</h2>')
+        for cat, stories in day.get("sections", {}).items():
+            if stories:
+                cls = CAT_CLASS.get(cat, "c-world")
+                parts.append(f'<div class="archive-cat {cls}">{_e(cat)}</div>')
+                parts.extend(story_html(story, now) for story in stories)
+        parts.append('</section>')
+    parts.append('<p class="foot">Archive editions are saved by the daily workflow. Up to 30 days are retained.</p></div>')
     return "".join(parts)
 
 
