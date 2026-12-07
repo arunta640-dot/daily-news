@@ -16,7 +16,7 @@ CANDIDATES = [
 ]
 
 
-def audit_sources(sources, now):
+def audit_sources(sources, now, include_items=False):
     report = []
     for source in sources:
         row = {
@@ -24,6 +24,9 @@ def audit_sources(sources, now):
             "status": "unknown", "fetched": 0, "usable": 0, "off_domain": 0,
             "stale_or_undated": 0, "off_topic": 0, "unwanted": 0,
             "newest_published": None, "error": None,
+        }
+        if include_items:
+            row["matched_items"] = []
         }
         try:
             raw = news_engine._http_get(source["url"], timeout=15)
@@ -37,8 +40,15 @@ def audit_sources(sources, now):
                 published = entry.get("published")
                 if published and (newest is None or published > newest):
                     newest = published
-                if news_engine._accept(entry, source, now, stats):
+                accepted = news_engine._accept(entry, source, now, stats)
+                if accepted:
                     row["usable"] += 1
+                    if include_items:
+                        row["matched_items"].append({
+                            "title": entry["title"], "url": entry["url"],
+                            "summary": entry["summary"],
+                            "published": published.isoformat() if published else None,
+                        })
             for key in stats:
                 row[key] = stats[key]
             row["newest_published"] = newest.isoformat() if newest else None
@@ -60,7 +70,7 @@ def audit_sources(sources, now):
 def audit(now=None):
     now = now or dt.datetime.now(dt.timezone.utc)
     current = audit_sources(cfg.SOURCES, now)
-    candidates = audit_sources(CANDIDATES, now)
+    candidates = audit_sources(CANDIDATES, now, include_items=True)
     return {
         "checked_at": now.isoformat(),
         "feeds_total": len(current),
@@ -104,6 +114,14 @@ def main():
     lines.extend(["", "## Candidate feeds (not added to the live digest)", "",
                   f"**Candidate feeds usable:** {result['candidate_feeds_usable']}/{result['candidate_feeds_total']}", ""])
     _table(lines, result["candidates"])
+    for candidate in result["candidates"]:
+        if candidate.get("matched_items"):
+            lines.extend(["", "### Qualifying stories — " + candidate["name"], ""])
+            for item in candidate["matched_items"]:
+                published = item["published"] or "Date unavailable"
+                lines.append("- [" + item["title"] + "](" + item["url"] + ") — " + published)
+                if item["summary"]:
+                    lines.append("  " + item["summary"])
     Path("source_audit.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
 
