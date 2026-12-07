@@ -25,7 +25,7 @@ div[data-baseweb="tab-border"]{background-color:var(--line)!important}
 .dn,.dn *{font-family:'Schibsted Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;box-sizing:border-box}
 .dn{color:var(--ink);line-height:1.5}
 .dn a{color:inherit;text-decoration:none}
-.dn a:hover .hl,.dn a:focus-visible .hl{text-decoration:underline;text-underline-offset:3px}
+.dn a:hover .hl,.dn a:focus-visible .hl,.dn a.hl:hover,.dn a.hl:focus-visible{text-decoration:underline;text-underline-offset:3px}
 .dn a:focus-visible{outline:3px solid var(--official);outline-offset:3px;border-radius:4px}
 .c-india{--c:var(--c-india)}.c-gulf{--c:var(--c-gulf)}.c-world{--c:var(--c-world)}.c-econ{--c:var(--c-econ)}
 .c-explain{--c:var(--c-explain)}.c-health{--c:var(--c-health)}.c-tech{--c:var(--c-tech)}.c-sci{--c:var(--c-sci)}.c-sport{--c:var(--c-sport)}
@@ -119,10 +119,22 @@ def _confirmation(story):
     return f'<span class="{cls}">{dots}<b>{label}</b></span>'
 
 
+def _source_links(story):
+    links = []
+    for source in story.get("sources", []):
+        name = _e(source.get("name", "Source"))
+        url = _e(source.get("url", ""))
+        if url:
+            links.append(f'<a class="source-link" href="{url}" target="_blank" rel="noopener">{name}</a>')
+        else:
+            links.append(name)
+    return ", ".join(links)
+
+
 def _meta(story, now):
-    names = _e(", ".join(s["name"] for s in story["sources"]))
+    sources = _source_links(story)
     return (f'<div class="meta">{_confirmation(story)}<span>{_e(ago(story["published"], now))}</span>'
-            f'<span class="src">{names}</span></div>')
+            f'<span class="src">{sources}</span></div>')
 
 
 def _slug(cat):
@@ -132,26 +144,26 @@ def _slug(cat):
 def lead_html(story, now):
     cls = CAT_CLASS.get(story["category"], "c-world")
     summary = f'<p class="sum">{_e(story["summary"])}</p>' if story["summary"] else ""
-    return (f'<a class="lead searchable-story {cls}" data-category="{_e(story["category"])}" href="{_e(story["url"])}" target="_blank" rel="noopener">'
-            f'<div class="cat">{_e(story["category"])}</div><div class="hl">{_e(story["title"])}</div>'
-            f'{summary}{_meta(story, now)}</a>')
+    return (f'<article class="lead searchable-story {cls}" data-category="{_e(story["category"])}">'
+            f'<div class="cat">{_e(story["category"])}</div><a class="hl" href="{_e(story["url"])}" target="_blank" rel="noopener">{_e(story["title"])}</a>'
+            f'{summary}{_meta(story, now)}</article>')
 
 
 def story_html(story, now):
     summary = f'<p class="sum">{_e(story["summary"])}</p>' if story["summary"] else ""
-    return (f'<a class="story searchable-story" data-category="{_e(story["category"])}" href="{_e(story["url"])}" target="_blank" rel="noopener">'
-            f'<div class="hl">{_e(story["title"])}</div>{summary}{_meta(story, now)}</a>')
+    return (f'<article class="story searchable-story" data-category="{_e(story["category"])}">'
+            f'<a class="hl" href="{_e(story["url"])}" target="_blank" rel="noopener">{_e(story["title"])}</a>{summary}{_meta(story, now)}</article>')
 
 
 def _must_know_story_html(story):
     cls = CAT_CLASS.get(story["category"], "c-world")
     summary = f'<p class="sum">{_e(story["summary"])}</p>' if story["summary"] else ""
     why = f'In the news for {story["days_seen"]} days' if story["days_seen"] > 1 else ""
-    names = _e(", ".join(s["name"] for s in story["sources"]))
-    return (f'<a class="story mk searchable-story {cls}" data-category="{_e(story["category"])}" href="{_e(story["url"])}" target="_blank" rel="noopener">'
-            f'<div class="cat">{_e(story["category"])}</div><div class="hl">{_e(story["title"])}</div>{summary}'
+    sources = _source_links(story)
+    return (f'<article class="story mk searchable-story {cls}" data-category="{_e(story["category"])}">'
+            f'<div class="cat">{_e(story["category"])}</div><a class="hl" href="{_e(story["url"])}" target="_blank" rel="noopener">{_e(story["title"])}</a>{summary}'
             f'<div class="meta">{_confirmation(story)}{f"<span><b>{_e(why)}</b></span>" if why else ""}'
-            f'<span class="src">{names}</span></div></a>')
+            f'<span class="src">{sources}</span></div></article>')
 
 
 def search_toolbar(categories, placeholder="Search headlines and summaries…"):
