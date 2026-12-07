@@ -42,8 +42,8 @@ if __name__ == "__main__":
 
 class LeadTests(unittest.TestCase):
     def test_lead_prefers_wide_coverage_and_avoids_incidents(self):
-        local = story("Five killed after ambulance collides with pickup truck", n=2, score=50)
-        wide = story("Government announces national vaccination drive", n=4, score=20)
+        local = story("Five killed after ambulance collides with pickup truck", n_sources=2, score=50)
+        wide = story("Government announces national vaccination drive", n_sources=4, score=20)
         self.assertEqual(news_ui.pick_lead([local, wide])["title"], wide["title"])
 
     def test_lead_falls_back_when_only_weak_stories(self):
@@ -53,3 +53,29 @@ class LeadTests(unittest.TestCase):
     def test_explainers_never_lead(self):
         e = story("Why prices change", n=1, score=99, confirmation="Explainer")
         self.assertIsNone(news_ui.pick_lead([e]))
+
+
+class ReaderEnhancementTests(unittest.TestCase):
+    def test_today_page_has_search_and_category_filters(self):
+        d = {"sections": {"World": [story("Headline here")]}, "total_stories": 1,
+             "unconfirmed_dropped": 0, "feeds_ok": 1, "feeds_total": 1}
+        out = news_ui.page_html(d, NOW)
+        self.assertIn('class="story-search"', out)
+        self.assertIn('data-filter="World"', out)
+        self.assertIn('data-category="World"', out)
+
+    def test_archive_renders_saved_days_and_search(self):
+        history = [{"date": "2026-11-20", "sections": {"World": [story("Archived headline")]}}]
+        out = news_ui.archive_html(history, NOW)
+        self.assertIn("Friday, 20 November 2026", out)
+        self.assertIn("Archived headline", out)
+        self.assertIn('class="story-search"', out)
+
+    def test_must_know_has_clear_seven_day_label_and_search(self):
+        item = story("Important headline")
+        item.update({"days_seen": 2, "category": "World"})
+        result = {"stories": [item], "days_covered": 5, "from": "2026-11-17", "to": "2026-11-21"}
+        out = news_ui.must_know_html(result)
+        self.assertIn("7-day catch-up", out)
+        self.assertIn("5 saved daily editions available", out)
+        self.assertIn('class="story-search"', out)
