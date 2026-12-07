@@ -121,9 +121,12 @@ def _accept(entry, source, now, stats):
     if not entry["title"] or not entry["url"]:
         stats["invalid"] += 1
         return None
-    if _contains_arabic(entry["title"]) or _contains_arabic(entry["summary"]):
+    if _contains_arabic(entry["title"]):
         stats["language_filtered"] += 1
         return None
+    # Keep an English headline even when the publisher supplies an Arabic description.
+    if _contains_arabic(entry["summary"]):
+        entry = {**entry, "summary": ""}
     if not _host_allowed(entry["url"], source["domains"]):
         stats["off_domain"] += 1
         return None
