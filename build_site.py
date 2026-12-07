@@ -50,7 +50,7 @@ function setupSearch(pane){
    const target=pane.querySelector('#'+CSS.escape(chip.dataset.dateTarget));
    chip.hidden=!target||target.hidden;
   });
-  if(empty)empty.hidden=cards.some(card=>!card.hidden);
+  if(empty)empty.hidden=!cards.length||cards.some(card=>!card.hidden);
  }
  input.addEventListener('input',apply);
  chips.forEach(chip=>chip.addEventListener('click',()=>{
