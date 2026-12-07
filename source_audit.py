@@ -13,6 +13,16 @@ CANDIDATES = [
      "keywords": ("bahrain", "manama", "gulf", "gcc", "saudi", "uae", "emirates", "qatar", "kuwait", "oman")},
     {"name": "MEED Bahrain (candidate)", "url": "https://www.meed.com/countries/gcc/bahrain/rss/feed",
      "domains": ("meed.com",), "category": "Bahrain & Gulf", "tier": "major"},
+    {"name": "Biz Bahrain (candidate)", "url": "https://bizbahrain.com/feed",
+     "domains": ("bizbahrain.com",), "category": "Bahrain & Gulf", "tier": "regional"},
+    {"name": "Al-Bilad (candidate)", "url": "https://albiladpress.com/rss",
+     "domains": ("albiladpress.com",), "category": "Bahrain & Gulf", "tier": "major"},
+    {"name": "Bahrain This Week (candidate)", "url": "https://bahrainthisweek.com/feed",
+     "domains": ("bahrainthisweek.com",), "category": "Bahrain & Gulf", "tier": "regional"},
+    {"name": "Bahrain Mirror (candidate)", "url": "https://www.bahrainmirror.com/rss.xml",
+     "domains": ("bahrainmirror.com",), "category": "Bahrain & Gulf", "tier": "regional"},
+    {"name": "24x7 News Bahrain (candidate)", "url": "https://twentyfoursevennews.com/feed/",
+     "domains": ("twentyfoursevennews.com",), "category": "Bahrain & Gulf", "tier": "regional"},
 ]
 
 
