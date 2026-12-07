@@ -107,6 +107,21 @@ class EngineTests(unittest.TestCase):
         d = digest(feeds, [g])
         self.assertEqual(d["total_stories"], 1)
 
+    def test_bahrain_local_and_general_gulf_are_separate_sections(self):
+        b = src("Biz Bahrain", "bizbahrain.com", "Bahrain", "regional",
+                keywords=("bahrain", "manama"))
+        g = src("Gulf News", "gulfnews.com", "Gulf", "major",
+                keywords=("bahrain", "saudi", "uae"))
+        feeds = {
+            b["url"]: rss(("Manama announces new public transport service", "https://bizbahrain.com/1", "Bahrain local", when(1))),
+            g["url"]: rss(("Saudi Arabia announces new tourism project", "https://gulfnews.com/1", "Saudi regional", when(2))),
+        }
+        d = digest(feeds, [b, g])
+        self.assertIn("Bahrain", d["sections"])
+        self.assertIn("Gulf", d["sections"])
+        self.assertEqual(d["sections"]["Bahrain"][0]["title"], "Manama announces new public transport service")
+        self.assertEqual(d["sections"]["Gulf"][0]["title"], "Saudi Arabia announces new tourism project")
+
     def test_broken_feed_does_not_stop_others(self):
         a, b = src("A", "a.com", "Health"), src("B", "b.com", "Science")
         def fetch(url):
