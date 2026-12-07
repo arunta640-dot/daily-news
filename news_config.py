@@ -41,23 +41,23 @@ SOURCES = [
 
     # ---- Bahrain & Gulf (verify these feeds in the Sources panel; local outlets change URLs often)
     {"name": "Al Jazeera (Gulf)", "url": "https://www.aljazeera.com/xml/rss/all.xml",
-     "domains": ("aljazeera.com",), "category": "Bahrain & Gulf", "tier": "major",
+     "domains": ("aljazeera.com",), "category": "Gulf", "tier": "major",
      "keywords": ("bahrain", "manama", "gulf", "gcc", "saudi", "uae", "emirates", "qatar", "kuwait", "oman")},
     {"name": "Gulf News", "url": "https://gulfnews.com/stories.rss",
-     "domains": ("gulfnews.com",), "category": "Bahrain & Gulf", "tier": "major",
+     "domains": ("gulfnews.com",), "category": "Gulf", "tier": "major",
      "keywords": ("bahrain", "manama", "gulf", "gcc", "saudi", "uae", "emirates", "qatar", "kuwait", "oman")},
     {"name": "Gulf Daily News", "url": "https://www.gdnonline.com/rss.aspx",
-     "domains": ("gdnonline.com",), "category": "Bahrain & Gulf", "tier": "regional"},
+     "domains": ("gdnonline.com",), "category": "Bahrain", "tier": "regional"},
     {"name": "Bahrain News Agency", "url": "https://www.bna.bh/en/rss.aspx",
-     "domains": ("bna.bh",), "category": "Bahrain & Gulf", "tier": "official"},
+     "domains": ("bna.bh",), "category": "Bahrain", "tier": "official"},
     {"name": "Biz Bahrain", "url": "https://bizbahrain.com/feed",
-     "domains": ("bizbahrain.com",), "category": "Bahrain & Gulf", "tier": "regional",
+     "domains": ("bizbahrain.com",), "category": "Bahrain", "tier": "regional",
      "keywords": ("bahrain", "manama", "benefitpay", "benefit", "rcsi bahrain", "edamah", "bibf")},
     {"name": "Al-Bilad", "url": "https://albiladpress.com/rss",
-     "domains": ("albiladpress.com",), "category": "Bahrain & Gulf", "tier": "regional",
+     "domains": ("albiladpress.com",), "category": "Bahrain", "tier": "regional",
      "keywords": ("البحرين", "المنامة", "بحريني", "البحرينية", "bahrain", "manama")},
     {"name": "BBC Middle East", "url": "https://feeds.bbci.co.uk/news/world/middle_east/rss.xml",
-     "domains": ("bbc.co.uk", "bbc.com"), "category": "Bahrain & Gulf", "tier": "major",
+     "domains": ("bbc.co.uk", "bbc.com"), "category": "Gulf", "tier": "major",
      "keywords": ("bahrain", "manama", "gulf", "gcc", "saudi", "uae", "emirates", "qatar", "kuwait", "oman")},
 
     # ---- Economy & everyday money (prices, jobs, inflation, fuel; not stock tips)
@@ -100,8 +100,8 @@ SOURCES = [
 ]
 
 # Order shown to the reader, and how many stories to show per category.
-CATEGORY_ORDER = ["India", "Bahrain & Gulf", "World", "Explained", "Economy", "Health", "Technology", "Science", "Sports"]
-PER_CATEGORY = {"India": 6, "Bahrain & Gulf": 5, "World": 6, "Economy": 4,
+CATEGORY_ORDER = ["India", "Bahrain", "Gulf", "World", "Explained", "Economy", "Health", "Technology", "Science", "Sports"]
+PER_CATEGORY = {"India": 6, "Bahrain": 5, "Gulf": 5, "World": 6, "Economy": 4,
                 "Explained": 4, "Health": 3, "Technology": 3, "Science": 3, "Sports": 3}
 
 # Categories you do not want at all (e.g. {"Sports"}).
@@ -110,7 +110,7 @@ MUTED_CATEGORIES = set()
 # How many different outlets must report a story before it is shown.
 MIN_PUBLISHERS = 2
 # Categories where one reputable outlet is enough (shown with a "1 source" label).
-SINGLE_SOURCE_OK = {"Explained", "Bahrain & Gulf", "Health", "Technology", "Science", "Sports"}
+SINGLE_SOURCE_OK = {"Explained", "Bahrain", "Gulf", "Health", "Technology", "Science", "Sports"}
 
 # Only stories from the last N hours.
 MAX_AGE_HOURS = 30
@@ -147,7 +147,7 @@ BLOCK_TRADING = [
 
 # ---- "Must know" section: the last 7 days, only what every citizen should know -------------
 # Categories that can appear in it (sports, technology, science and explainers stay in Today only).
-MUST_KNOW_CATEGORIES = {"India", "Bahrain & Gulf", "World", "Economy", "Health"}
+MUST_KNOW_CATEGORIES = {"India", "Bahrain", "Gulf", "World", "Economy", "Health"}
 # A story qualifies if an official source reported it, OR 3+ outlets reported it, OR it stayed in the news 2+ days.
 MUST_KNOW_MIN_OUTLETS = 3
 MUST_KNOW_MIN_DAYS = 2
