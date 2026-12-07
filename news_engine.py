@@ -141,12 +141,13 @@ def group_stories(items):
     groups = []
     for item in sorted(items, key=lambda x: x["published"], reverse=True):
         for g in groups:
-            if g["category"] == item["category"] and _same_story(g["tokens"], item["tokens"]):
+            # Compare against the group's first headline, not a growing token union.
+            # A union can create a chain that accidentally merges two different events.
+            if g["category"] == item["category"] and _same_story(g["anchor_tokens"], item["tokens"]):
                 g["items"].append(item)
-                g["tokens"] |= item["tokens"]
                 break
         else:
-            groups.append({"category": item["category"], "tokens": set(item["tokens"]), "items": [item]})
+            groups.append({"category": item["category"], "anchor_tokens": set(item["tokens"]), "items": [item]})
     return groups
 
 
