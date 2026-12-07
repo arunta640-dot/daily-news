@@ -42,6 +42,19 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(d["sections"]["World"][0]["n_sources"], 2)
         self.assertEqual(d["unconfirmed_dropped"], 1)
 
+    def test_headline_token_chains_do_not_merge_distinct_stories(self):
+        base = NOW
+        def item(title, tokens, domain):
+            return {"category": "World", "title": title, "tokens": set(tokens),
+                    "published": base, "source": domain, "outlet": domain, "tier": "major"}
+        a = item("alpha bravo charlie delta", {"alpha", "bravo", "charlie", "delta"}, "a.com")
+        b = item("alpha bravo charlie echo", {"alpha", "bravo", "charlie", "echo"}, "b.com")
+        c = item("bravo charlie echo foxtrot", {"bravo", "charlie", "echo", "foxtrot"}, "c.com")
+        groups = ne.group_stories([a, b, c])
+        self.assertEqual(len(groups), 2)
+        self.assertEqual(len(groups[0]["items"]), 2)
+        self.assertEqual(groups[1]["items"], [c])
+
     def test_same_outlet_two_feeds_counts_once(self):
         a1, a2 = src("A World", "a.com"), src("A Also", "a.com")
         item = ("Government announces new road safety law nationwide", "https://a.com/x", "d", when(1))
