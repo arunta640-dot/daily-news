@@ -65,6 +65,8 @@ div[data-baseweb="tab-border"]{background-color:var(--line)!important}
 .dots.off i{background:var(--official)}
 .dots b{font-weight:600;margin-left:.15rem}
 .src{overflow-wrap:anywhere}
+.source-link{color:var(--official);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--official) 45%,transparent);text-underline-offset:2px}
+.source-link:hover,.source-link:focus-visible{text-decoration-thickness:2px}
 
 .empty{background:var(--surface);border-radius:14px;padding:1.2rem;margin:1rem 0}
 .empty strong{display:block;font-size:1.1rem;margin-bottom:.25rem}
