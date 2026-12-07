@@ -27,7 +27,6 @@ def audit_sources(sources, now, include_items=False):
         }
         if include_items:
             row["matched_items"] = []
-        }
         try:
             raw = news_engine._http_get(source["url"], timeout=15)
             entries = news_engine.parse_feed(raw, source)
