@@ -81,6 +81,10 @@ div[data-baseweb="tab-border"]{background-color:var(--line)!important}
 .filter-chip{flex:none;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);padding:.45rem .8rem;min-height:36px;font:inherit;font-size:.86rem;cursor:pointer}
 .filter-chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:700}
 .no-results{padding:1rem;border:1px dashed var(--line);border-radius:12px;color:var(--muted);margin:1rem 0}
+.archive-nav{display:flex;gap:.45rem;overflow-x:auto;padding:.2rem 0 .5rem;scrollbar-width:none}
+.archive-nav::-webkit-scrollbar{display:none}
+.archive-date-chip{flex:none;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);padding:.4rem .7rem;min-height:34px;font:inherit;font-size:.82rem;cursor:pointer}
+.archive-date-chip:focus-visible{outline:3px solid var(--official);outline-offset:2px}
 .archive-day{margin:1.4rem 0 2rem;scroll-margin-top:5rem}
 .dn .archive-day h2{font-size:1.15rem;font-weight:800;border-bottom:1px solid var(--line);padding:0 0 .55rem!important;margin:0 0 .35rem}
 .archive-cat{font-size:.88rem;font-weight:700;color:var(--c);margin:.8rem 0 .1rem}
@@ -184,12 +188,23 @@ def archive_html(history, now=None):
              search_toolbar(categories, "Search the news archive…")]
     if not days:
         parts.append('<div class="empty"><strong>No archived editions yet</strong>Daily editions will appear here after the next news update.</div>')
+    else:
+        date_buttons = []
+        for day in days:
+            date_value = day.get("date", "")
+            try:
+                short_label = dt.date.fromisoformat(date_value).strftime("%d %b")
+            except ValueError:
+                short_label = date_value
+            date_buttons.append(f'<button class="archive-date-chip" type="button" data-date-target="archive-{_e(date_value)}">{_e(short_label)}</button>')
+        parts.append(f'<nav class="archive-nav" aria-label="Jump to edition">{"".join(date_buttons)}</nav>')
     for day in days:
         try:
             label = dt.date.fromisoformat(day["date"]).strftime("%A, %d %B %Y")
         except (KeyError, ValueError):
             label = day.get("date", "Previous edition")
-        parts.append(f'<section class="archive-day"><h2>{_e(label)}</h2>')
+        date_id = "archive-" + day.get("date", "")
+        parts.append(f'<section class="archive-day" id="{_e(date_id)}"><h2>{_e(label)}</h2>')
         for cat, stories in day.get("sections", {}).items():
             if stories:
                 cls = CAT_CLASS.get(cat, "c-world")
