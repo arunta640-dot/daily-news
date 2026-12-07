@@ -9,7 +9,8 @@ import news_engine
 # Research candidates only. Keep these separate from cfg.SOURCES until validated.
 CANDIDATES = [
     {"name": "Gulf News (candidate)", "url": "https://gulfnews.com/stories.rss",
-     "domains": ("gulfnews.com",), "category": "Bahrain & Gulf", "tier": "major"},
+     "domains": ("gulfnews.com",), "category": "Bahrain & Gulf", "tier": "major",
+     "keywords": ("bahrain", "manama", "gulf", "gcc", "saudi", "uae", "emirates", "qatar", "kuwait", "oman")},
     {"name": "MEED Bahrain (candidate)", "url": "https://www.meed.com/countries/gcc/bahrain/rss/feed",
      "domains": ("meed.com",), "category": "Bahrain & Gulf", "tier": "major"},
 ]
