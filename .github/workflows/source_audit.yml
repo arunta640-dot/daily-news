@@ -1,0 +1,30 @@
+name: RSS source audit
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 4 * * 1" # Monday 07:00 Bahrain time
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check live RSS feeds
+        run: python source_audit.py
+      - name: Add audit report to run summary
+        run: cat source_audit.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rss-source-audit
+          path: |
+            source_audit.json
+            source_audit.md
+          retention-days: 30
