@@ -1,4 +1,4 @@
-"""Live RSS feed audit. Does not change the daily digest or send notifications."""
+"""Live RSS feed audit. Candidate feeds are tested separately and never enter the digest."""
 import datetime as dt
 import json
 from pathlib import Path
@@ -6,32 +6,30 @@ from pathlib import Path
 import news_config as cfg
 import news_engine
 
+# Research candidates only. Keep these separate from cfg.SOURCES until validated.
+CANDIDATES = [
+    {"name": "Gulf News (candidate)", "url": "https://gulfnews.com/stories.rss",
+     "domains": ("gulfnews.com",), "category": "Bahrain & Gulf", "tier": "major"},
+    {"name": "MEED Bahrain (candidate)", "url": "https://www.meed.com/countries/gcc/bahrain/rss/feed",
+     "domains": ("meed.com",), "category": "Bahrain & Gulf", "tier": "major"},
+]
 
-def audit(now=None):
-    now = now or dt.datetime.now(dt.timezone.utc)
+
+def audit_sources(sources, now):
     report = []
-    for source in cfg.SOURCES:
+    for source in sources:
         row = {
-            "name": source["name"],
-            "category": source["category"],
-            "url": source["url"],
-            "status": "unknown",
-            "fetched": 0,
-            "usable": 0,
-            "off_domain": 0,
-            "stale_or_undated": 0,
-            "off_topic": 0,
-            "unwanted": 0,
-            "newest_published": None,
-            "error": None,
+            "name": source["name"], "category": source["category"], "url": source["url"],
+            "status": "unknown", "fetched": 0, "usable": 0, "off_domain": 0,
+            "stale_or_undated": 0, "off_topic": 0, "unwanted": 0,
+            "newest_published": None, "error": None,
         }
         try:
             raw = news_engine._http_get(source["url"], timeout=15)
             entries = news_engine.parse_feed(raw, source)
             row["fetched"] = len(entries)
             stats = {key: 0 for key in (
-                "invalid", "off_domain", "stale_or_undated",
-                "off_topic", "unwanted"
+                "invalid", "off_domain", "stale_or_undated", "off_topic", "unwanted"
             )}
             newest = None
             for entry in entries:
@@ -55,13 +53,38 @@ def audit(now=None):
             row["status"] = "fetch_or_parse_error"
             row["error"] = f"{type(exc).__name__}: {exc}"[:240]
         report.append(row)
+    return report
+
+
+def audit(now=None):
+    now = now or dt.datetime.now(dt.timezone.utc)
+    current = audit_sources(cfg.SOURCES, now)
+    candidates = audit_sources(CANDIDATES, now)
     return {
         "checked_at": now.isoformat(),
-        "feeds_total": len(report),
-        "feeds_usable": sum(r["status"] == "usable" for r in report),
-        "feeds_reachable": sum(r["status"] not in ("fetch_or_parse_error",) for r in report),
-        "sources": report,
+        "feeds_total": len(current),
+        "feeds_usable": sum(r["status"] == "usable" for r in current),
+        "feeds_reachable": sum(r["status"] != "fetch_or_parse_error" for r in current),
+        "sources": current,
+        "candidate_feeds_total": len(candidates),
+        "candidate_feeds_usable": sum(r["status"] == "usable" for r in candidates),
+        "candidates": candidates,
     }
+
+
+def _table(lines, rows):
+    lines.extend([
+        "| Source | Category | Status | Items | Usable | Newest item |",
+        "|---|---|---:|---:|---:|---|",
+    ])
+    for row in rows:
+        newest = row["newest_published"] or "—"
+        lines.append(
+            f"| {row['name']} | {row['category']} | {row['status']} | "
+            f"{row['fetched']} | {row['usable']} | {newest} |"
+        )
+        if row["error"]:
+            lines.append(f"\nError for **{row['name']}**: {row['error']}\n")
 
 
 def main():
@@ -70,24 +93,16 @@ def main():
         json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     lines = [
-        "# Daily News — RSS source audit",
-        "",
-        f"Checked: {result['checked_at']}",
-        "",
-        f"**Usable feeds:** {result['feeds_usable']}/{result['feeds_total']}  ",
-        f"**Reachable and parseable:** {result['feeds_reachable']}/{result['feeds_total']}",
-        "",
-        "| Source | Category | Status | Items | Usable | Newest item |",
-        "|---|---|---:|---:|---:|---|",
+        "# Daily News — RSS source audit", "",
+        f"Checked: {result['checked_at']}", "",
+        f"**Configured usable feeds:** {result['feeds_usable']}/{result['feeds_total']}  ",
+        f"**Configured reachable and parseable:** {result['feeds_reachable']}/{result['feeds_total']}",
+        "", "## Configured feeds", "",
     ]
-    for row in result["sources"]:
-        newest = row["newest_published"] or "—"
-        lines.append(
-            f"| {row['name']} | {row['category']} | {row['status']} | "
-            f"{row['fetched']} | {row['usable']} | {newest} |"
-        )
-        if row["error"]:
-            lines.append(f"\nError for **{row['name']}**: {row['error']}\n")
+    _table(lines, result["sources"])
+    lines.extend(["", "## Candidate feeds (not added to the live digest)", "",
+                  f"**Candidate feeds usable:** {result['candidate_feeds_usable']}/{result['candidate_feeds_total']}", ""])
+    _table(lines, result["candidates"])
     Path("source_audit.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
 
