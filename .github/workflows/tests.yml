@@ -25,10 +25,8 @@ jobs:
         run: |
           python - <<'PY'
           import datetime as dt
-          import json
           from pathlib import Path
           from build_site import render
-          import news_ui
 
           now = dt.datetime.now(dt.timezone.utc)
           story = {
