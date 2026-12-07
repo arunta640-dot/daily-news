@@ -99,6 +99,12 @@ def unwanted_reason(title, summary, url):
     return None
 
 
+def _contains_arabic(text):
+    """True when text contains Arabic-script characters; this personal reader is English-only."""
+    return any("\\u0600" <= ch <= "\\u06ff" or "\\u0750" <= ch <= "\\u077f"
+               or "\\u08a0" <= ch <= "\\u08ff" for ch in (text or ""))
+
+
 def _tokens(title):
     words = re.findall(r"[a-z0-9]+", title.lower())
     return {w for w in words if w not in _STOP and len(w) > 2}
@@ -114,6 +120,9 @@ def _same_story(a, b):
 def _accept(entry, source, now, stats):
     if not entry["title"] or not entry["url"]:
         stats["invalid"] += 1
+        return None
+    if _contains_arabic(entry["title"]) or _contains_arabic(entry["summary"]):
+        stats["language_filtered"] += 1
         return None
     if not _host_allowed(entry["url"], source["domains"]):
         stats["off_domain"] += 1
@@ -203,7 +212,7 @@ def build_digest(now=None, fetch=_http_get, sources=None):
 
     def work(src):
         stats = dict(fetched=0, kept=0, invalid=0, off_domain=0, stale_or_undated=0,
-                     off_topic=0, unwanted=0, error=None)
+                     off_topic=0, language_filtered=0, unwanted=0, error=None)
         kept = []
         try:
             entries = parse_feed(fetch(src["url"]), src)
