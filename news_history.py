@@ -48,11 +48,13 @@ def _merge_stories(history):
             for s in stories:
                 tokens = news_engine._tokens(s["title"])
                 for g in groups:
-                    if g["category"] == cat and news_engine._same_story(g["tokens"], tokens):
-                        g["items"].append((day["date"], s)); g["tokens"] |= tokens
+                    # Keep the first headline as the cluster anchor. Growing a union
+                    # of tokens across days can chain unrelated stories together.
+                    if g["category"] == cat and news_engine._same_story(g["anchor_tokens"], tokens):
+                        g["items"].append((day["date"], s))
                         break
                 else:
-                    groups.append({"category": cat, "tokens": set(tokens), "items": [(day["date"], s)]})
+                    groups.append({"category": cat, "anchor_tokens": set(tokens), "items": [(day["date"], s)]})
     stories = []
     for g in groups:
         days = sorted({d for d, _ in g["items"]})
