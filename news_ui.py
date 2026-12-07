@@ -227,6 +227,7 @@ def page_html(digest, now=None, local_offset_hours=3):
     else:
         parts.append('<nav class="jump" aria-label="Categories">' + "".join(
             f'<a class="{CAT_CLASS.get(c, "c-world")}" href="#{_slug(c)}">{_e(c)}</a>' for c in sections) + "</nav>")
+        parts.append(search_toolbar(sorted(sections)))
         top = pick_lead([s for stories in sections.values() for s in stories])
         if top:
             parts.append(lead_html(top, now))
