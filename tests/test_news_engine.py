@@ -122,6 +122,18 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(d["sections"]["Bahrain"][0]["title"], "Manama announces new public transport service")
         self.assertEqual(d["sections"]["Gulf"][0]["title"], "Saudi Arabia announces new tourism project")
 
+    def test_arabic_script_stories_are_filtered_from_english_reader(self):
+        a = src("Bahrain source", "bna.bh", "Bahrain", "official")
+        feeds = {a["url"]: rss(
+            ("البحرين تطلق مبادرة جديدة", "https://bna.bh/ar/1", "خبر محلي", when(1)),
+            ("Bahrain launches a new public initiative", "https://bna.bh/en/2", "A new local initiative", when(2)),
+        )}
+        d = digest(feeds, [a])
+        self.assertEqual([s["title"] for s in d["sections"]["Bahrain"]],
+                         ["Bahrain launches a new public initiative"])
+        self.assertEqual(d["source_report"]["Bahrain source [Bahrain]"]["language_filtered"], 1)
+
+
     def test_broken_feed_does_not_stop_others(self):
         a, b = src("A", "a.com", "Health"), src("B", "b.com", "Science")
         def fetch(url):
