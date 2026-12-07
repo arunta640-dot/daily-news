@@ -46,6 +46,21 @@ class MustKnowTests(unittest.TestCase):
         self.assertEqual((top["days_seen"], top["first_day"], top["last_day"]), (3, "2026-11-18", "2026-11-20"))
         self.assertIn("3 days in the news", nh.must_know_text(r))
 
+    def test_headline_token_chains_do_not_merge_distinct_stories(self):
+        titles = [
+            "alpha bravo charlie delta",
+            "alpha bravo charlie echo",
+            "bravo charlie echo foxtrot",
+        ]
+        history = []
+        for index, title in enumerate(titles):
+            day = f"2026-11-{18 + index}"
+            history.append({"date": day, "sections": {"World": [story(title, day=day)]}})
+        merged = nh._merge_stories(history)
+        self.assertEqual(len(merged), 2)
+        self.assertEqual(merged[0]["days_seen"], 2)
+        self.assertEqual(merged[1]["days_seen"], 1)
+
     def test_official_or_three_outlets_qualify_on_day_one(self):
         hist = [{"date": "2026-11-20", "sections": {
             "India": [story("Cabinet approves new rail corridor project", cat="India", n=1, official=True)],
