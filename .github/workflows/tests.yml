@@ -1,0 +1,62 @@
+name: Tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run offline test suite
+        run: python -m unittest discover -s tests -v
+      - name: Build static website from fixture
+        run: |
+          python - <<'PY'
+          import datetime as dt
+          import json
+          from pathlib import Path
+          from build_site import render
+          import news_ui
+
+          now = dt.datetime.now(dt.timezone.utc)
+          story = {
+              "category": "World",
+              "title": "Sample headline for build validation",
+              "summary": "A local fixture used only to validate static page generation.",
+              "url": "https://example.com/story",
+              "lead_source": "Example",
+              "sources": [{"name": "Example", "url": "https://example.com"}],
+              "n_sources": 1,
+              "official": True,
+              "published": now.isoformat(),
+              "score": 1,
+          }
+          digest = {
+              "generated_at": now.isoformat(),
+              "sections": {"World": [story]},
+              "total_stories": 1,
+              "unconfirmed_dropped": 0,
+              "feeds_ok": 1,
+              "feeds_total": 1,
+          }
+          must = {"from": now.date().isoformat(), "to": now.date().isoformat(),
+                  "days_covered": 1, "stories": []}
+          page = render(digest, must, [{"date": now.date().isoformat(),
+                                       "sections": {"World": [story]}}])
+          assert "Must know" in page and "Today" in page and "Archive" in page
+          assert "story-search" in page and "Sample headline" in page
+          Path("test-site.html").write_text(page, encoding="utf-8")
+          print("Static site fixture build passed.")
+          PY
