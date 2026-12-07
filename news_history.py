@@ -46,6 +46,9 @@ def _merge_stories(history):
     for day in history:
         for cat, stories in day["sections"].items():
             for s in stories:
+                # Older saved editions may predate the English-only feed filter.
+                if news_engine._contains_arabic(s.get("title", "")) or news_engine._contains_arabic(s.get("summary", "")):
+                    continue
                 tokens = news_engine._tokens(s["title"])
                 for g in groups:
                     # Keep the first headline as the cluster anchor. Growing a union
