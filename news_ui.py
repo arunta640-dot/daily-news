@@ -5,15 +5,15 @@ import html
 import news_config as cfg
 
 # One colour per category (like metro lines). Light and dark variants live in the CSS below.
-CAT_CLASS = {"India": "c-india", "Bahrain & Gulf": "c-gulf", "World": "c-world", "Explained": "c-explain", "Economy": "c-econ",
+CAT_CLASS = {"India": "c-india", "Bahrain": "c-bahrain", "Gulf": "c-gulf", "World": "c-world", "Explained": "c-explain", "Economy": "c-econ",
              "Health": "c-health", "Technology": "c-tech", "Science": "c-sci", "Sports": "c-sport"}
 
 CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap');
 :root{--bg:#f4f6f9;--surface:#ffffff;--ink:#17212b;--muted:#586577;--line:#dfe4ea;--ok:#0f7a55;--warn:#9a6a00;--official:#1d5fd0;
---c-india:#d96b00;--c-gulf:#c8102e;--c-world:#1d5fd0;--c-econ:#0f8a5f;--c-health:#b02a80;--c-explain:#8a5a2b;--c-tech:#6444d0;--c-sci:#0a7f98;--c-sport:#9a7410}
+--c-india:#d96b00;--c-bahrain:#087f8c;--c-gulf:#c8102e;--c-world:#1d5fd0;--c-econ:#0f8a5f;--c-health:#b02a80;--c-explain:#8a5a2b;--c-tech:#6444d0;--c-sci:#0a7f98;--c-sport:#9a7410}
 @media (prefers-color-scheme: dark){:root{--bg:#0f141a;--surface:#18202a;--ink:#eef2f6;--muted:#9aa8b8;--line:#2b3644;--ok:#4cc79b;--warn:#e5b34a;--official:#6fa3ff;
---c-india:#ff9a3d;--c-gulf:#ff5a73;--c-world:#6fa3ff;--c-econ:#45c796;--c-health:#ee6fbf;--c-explain:#d9a566;--c-tech:#a08cff;--c-sci:#4cc4dd;--c-sport:#e0b54a}}
+--c-india:#ff9a3d;--c-bahrain:#4cc4cf;--c-gulf:#ff5a73;--c-world:#6fa3ff;--c-econ:#45c796;--c-health:#ee6fbf;--c-explain:#d9a566;--c-tech:#a08cff;--c-sci:#4cc4dd;--c-sport:#e0b54a}}
 .stApp{background:var(--bg)}
 header[data-testid="stHeader"],footer,#MainMenu{display:none!important}
 .block-container{max-width:720px!important;padding:.9rem 16px 4rem!important}
@@ -27,7 +27,7 @@ div[data-baseweb="tab-border"]{background-color:var(--line)!important}
 .dn a{color:inherit;text-decoration:none}
 .dn a:hover .hl,.dn a:focus-visible .hl,.dn a.hl:hover,.dn a.hl:focus-visible{text-decoration:underline;text-underline-offset:3px}
 .dn a:focus-visible{outline:3px solid var(--official);outline-offset:3px;border-radius:4px}
-.c-india{--c:var(--c-india)}.c-gulf{--c:var(--c-gulf)}.c-world{--c:var(--c-world)}.c-econ{--c:var(--c-econ)}
+.c-india{--c:var(--c-india)}.c-bahrain{--c:var(--c-bahrain)}.c-gulf{--c:var(--c-gulf)}.c-world{--c:var(--c-world)}.c-econ{--c:var(--c-econ)}
 .c-explain{--c:var(--c-explain)}.c-health{--c:var(--c-health)}.c-tech{--c:var(--c-tech)}.c-sci{--c:var(--c-sci)}.c-sport{--c:var(--c-sport)}
 
 .mast{padding:.45rem 0 .7rem}
@@ -187,7 +187,7 @@ def must_know_html(result):
     else:
         parts.append('</div><div class="empty"><strong>Nothing qualifies yet</strong>'
                      'Stories appear here when an official source or several outlets report them, or when they stay in the news for days.</div>')
-    parts.append('<p class="foot">Only India, Bahrain &amp; Gulf, World, Economy and Health stories are considered. '
+    parts.append('<p class="foot">Only India, Bahrain, Gulf, World, Economy and Health stories are considered. '
                  'Sports, technology and science stay in Today.</p></div>')
     return "".join(parts)
 
