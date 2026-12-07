@@ -30,10 +30,10 @@ div[data-baseweb="tab-border"]{background-color:var(--line)!important}
 .c-india{--c:var(--c-india)}.c-gulf{--c:var(--c-gulf)}.c-world{--c:var(--c-world)}.c-econ{--c:var(--c-econ)}
 .c-explain{--c:var(--c-explain)}.c-health{--c:var(--c-health)}.c-tech{--c:var(--c-tech)}.c-sci{--c:var(--c-sci)}.c-sport{--c:var(--c-sport)}
 
-.mast{padding:.8rem 0 1rem}
-.dn .mast h1{font-size:clamp(2.3rem,9vw,3.4rem);font-weight:800;letter-spacing:-.035em;line-height:1;margin:0!important;padding:0!important}
-.mast .date{font-size:1.05rem;font-weight:500;margin-top:.55rem}
-.mast .state{font-size:.9rem;color:var(--muted);margin-top:.15rem}
+.mast{padding:.45rem 0 .7rem}
+.dn .mast h1{font-size:clamp(2.05rem,8vw,2.85rem);font-weight:800;letter-spacing:-.035em;line-height:1;margin:0!important;padding:0!important}
+.mast .date{font-size:1.02rem;font-weight:500;margin-top:.45rem}
+.mast .state{font-size:.88rem;color:var(--muted);margin-top:.12rem}
 
 .jump{display:flex;gap:.45rem;overflow-x:auto;padding:.2rem 0 1rem;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none}
 .jump::-webkit-scrollbar{display:none}
@@ -225,8 +225,6 @@ def page_html(digest, now=None, local_offset_hours=3):
         parts.append('<div class="empty"><strong>No confirmed stories right now</strong>'
                      'The news sources may be unreachable. Press Refresh in a minute, or open the source report below.</div>')
     else:
-        parts.append('<nav class="jump" aria-label="Categories">' + "".join(
-            f'<a class="{CAT_CLASS.get(c, "c-world")}" href="#{_slug(c)}">{_e(c)}</a>' for c in sections) + "</nav>")
         parts.append(search_toolbar(sorted(sections)))
         top = pick_lead([s for stories in sections.values() for s in stories])
         if top:
