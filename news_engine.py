@@ -68,12 +68,19 @@ def parse_feed(raw, source):
             ctag = child.tag.split("}")[-1].lower()
             if ctag == "link" and not (child.text or "").strip():
                 fields.setdefault("link", child.get("href", ""))
-            elif ctag in ("title", "link", "description", "summary", "pubdate", "published", "updated", "date"):
+            elif ctag in ("title", "link", "description", "summary", "encoded", "content",
+                           "pubdate", "published", "updated", "date"):
                 fields.setdefault(ctag, (child.text or "").strip())
+        # Some publishers put the useful English article excerpt in RSS content:encoded,
+        # while description contains only a placeholder such as "[...]".
+        summary_candidates = [fields.get("description"), fields.get("summary"),
+                              fields.get("encoded"), fields.get("content")]
+        summary_raw = next((value for value in summary_candidates
+                            if value and not re.fullmatch(r"\s*(?:\[\s*\.{2,}\s*\]|…+|\.{3,})\s*", value)), "")
         out.append({
             "title": _clean_text(fields.get("title")),
             "url": (fields.get("link") or "").strip(),
-            "summary": _clean_text(fields.get("description") or fields.get("summary"))[:300],
+            "summary": _clean_text(summary_raw)[:300],
             "published": _parse_date(fields.get("pubdate") or fields.get("published")
                                      or fields.get("updated") or fields.get("date")),
         })
