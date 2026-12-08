@@ -75,12 +75,15 @@ def parse_feed(raw, source):
         # while description contains only a placeholder such as "[...]".
         summary_candidates = [fields.get("description"), fields.get("summary"),
                               fields.get("encoded"), fields.get("content")]
-        summary_raw = next((value for value in summary_candidates
-                            if value and not re.fullmatch(r"\s*(?:\[\s*\.{2,}\s*\]|…+|\.{3,})\s*", value)), "")
+        # Clean HTML before testing for placeholders: feeds often wrap "[...]" in <p> tags.
+        clean_candidates = [_clean_text(value) for value in summary_candidates if value]
+        summary = next((value for value in clean_candidates
+                        if value and not re.fullmatch(
+                            r"\s*(?:\[\s*(?:\.\s*){2,}\s*\]|…+|\.{3,})\s*", value)), "")
         out.append({
             "title": _clean_text(fields.get("title")),
             "url": (fields.get("link") or "").strip(),
-            "summary": _clean_text(summary_raw)[:300],
+            "summary": summary[:300],
             "published": _parse_date(fields.get("pubdate") or fields.get("published")
                                      or fields.get("updated") or fields.get("date")),
         })
