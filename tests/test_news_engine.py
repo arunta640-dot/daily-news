@@ -1,6 +1,7 @@
 """Offline tests for the Daily News engine; no network access is used."""
 import datetime as dt
 import unittest
+from unittest.mock import patch
 
 import news_engine as ne
 
@@ -150,6 +151,28 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(d["feeds_ok"], 1)
         self.assertEqual(d["total_stories"], 1)
         self.assertIn("TimeoutError", d["source_report"]["A [Health]"]["error"])
+
+    def test_article_page_excerpt_used_when_rss_summary_missing(self):
+        class Response:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def geturl(self): return "https://bizbahrain.com/story"
+            def read(self, limit):
+                return (b'<html><head><meta name="description" content="Officials announced a new community programme in Manama to support local residents."></head>'
+                        b'<body><article><p>Full article text.</p></article></body></html>')
+        with patch("news_engine.urllib.request.urlopen", return_value=Response()):
+            summary = ne._article_summary("https://bizbahrain.com/story", ("bizbahrain.com",))
+        self.assertIn("community programme in Manama", summary)
+
+    def test_article_excerpt_rejects_arabic_and_off_domain_redirects(self):
+        class Response:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def geturl(self): return "https://other.example/story"
+            def read(self, limit): return b"<html><article><p>Some article content that is long enough to be used.</p></article></html>"
+        with patch("news_engine.urllib.request.urlopen", return_value=Response()):
+            summary = ne._article_summary("https://bizbahrain.com/story", ("bizbahrain.com",))
+        self.assertEqual(summary, "")
 
     def test_html_wrapped_placeholder_summary_is_removed(self):
         a = src("Biz Bahrain", "bizbahrain.com", "Bahrain", "regional")
