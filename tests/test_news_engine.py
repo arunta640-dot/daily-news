@@ -151,6 +151,17 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(d["total_stories"], 1)
         self.assertIn("TimeoutError", d["source_report"]["A [Health]"]["error"])
 
+    def test_html_wrapped_placeholder_summary_is_removed(self):
+        a = src("Biz Bahrain", "bizbahrain.com", "Bahrain", "regional")
+        xml = ("""<rss><channel><item>
+            <title>Manama announces new community programme</title>
+            <link>https://bizbahrain.com/story</link>
+            <description><![CDATA[<p>[...]</p>]]></description>
+            <pubDate>Sat, 21 Nov 2026 05:00:00 +0000</pubDate>
+            </item></channel></rss>""").encode()
+        entries = ne.parse_feed(xml, a)
+        self.assertEqual(entries[0]["summary"], "")
+
     def test_rss_content_encoded_fills_placeholder_description(self):
         a = src("Biz Bahrain", "bizbahrain.com", "Bahrain", "regional")
         xml = ("""<rss xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><item>
