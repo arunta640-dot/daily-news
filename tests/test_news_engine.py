@@ -151,6 +151,19 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(d["total_stories"], 1)
         self.assertIn("TimeoutError", d["source_report"]["A [Health]"]["error"])
 
+    def test_rss_content_encoded_fills_placeholder_description(self):
+        a = src("Biz Bahrain", "bizbahrain.com", "Bahrain", "regional")
+        xml = ("""<rss xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><item>
+            <title>Manama launches new community programme</title>
+            <link>https://bizbahrain.com/story</link>
+            <description>[...]</description>
+            <content:encoded><![CDATA[<p>Officials announced a new community programme in Manama to support local residents.</p>]]></content:encoded>
+            <pubDate>Sat, 21 Nov 2026 05:00:00 +0000</pubDate>
+            </item></channel></rss>""").encode()
+        entries = ne.parse_feed(xml, a)
+        self.assertEqual(entries[0]["summary"],
+                         "Officials announced a new community programme in Manama to support local residents.")
+
     def test_atom_feed_and_text_output(self):
         a = src("A", "a.com", "Health")
         atom = ("<feed xmlns='http://www.w3.org/2005/Atom'><entry><title>Atom health item here today</title>"
