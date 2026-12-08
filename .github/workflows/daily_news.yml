@@ -1,7 +1,7 @@
 name: Daily news
 on:
   schedule:
-    - cron: "0 3 * * *"   # 06:00 Bahrain time
+    - cron: "14 3 * * *"  # 06:14 Bahrain time
   workflow_dispatch:
     inputs:
       test_only:
