@@ -10,6 +10,7 @@ Standard library only (plus nothing else), so it runs anywhere, including GitHub
 import datetime as dt
 import email.utils
 import html
+from html.parser import HTMLParser
 import re
 import urllib.parse
 import urllib.request
@@ -35,6 +36,68 @@ def _http_get(url, timeout=12):
 
 def _clean_text(value):
     return _WS.sub(" ", html.unescape(_TAG.sub(" ", value or ""))).strip()
+
+
+class _ArticleTextParser(HTMLParser):
+    """Extract likely article text and metadata without executing page content."""
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.meta = []
+        self.parts = []
+        self._skip = 0
+        self._capture = 0
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag in ("script", "style", "noscript", "nav", "footer", "header", "aside"):
+            self._skip += 1
+        if tag == "meta":
+            key = (attrs.get("name") or attrs.get("property") or "").lower()
+            if key in ("description", "og:description", "twitter:description"):
+                value = _clean_text(attrs.get("content", ""))
+                if value:
+                    self.meta.append(value)
+        if tag in ("article", "main"):
+            self._capture += 1
+        if tag == "p" and self._capture and not self._skip:
+            self.parts.append(" ")
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style", "noscript", "nav", "footer", "header", "aside"):
+            self._skip = max(0, self._skip - 1)
+        if tag in ("article", "main"):
+            self._capture = max(0, self._capture - 1)
+        if tag == "p" and self._capture and not self._skip:
+            self.parts.append(" ")
+
+    def handle_data(self, data):
+        if not self._skip and data.strip() and self._capture:
+            self.parts.append(data.strip())
+
+
+def _article_summary(url, domains):
+    """Get a short English excerpt from the publisher page when its RSS summary is empty."""
+    if not _host_allowed(url, domains):
+        return ""
+    try:
+        req = urllib.request.Request(url, headers={
+            "User-Agent": UA, "Accept": "text/html,application/xhtml+xml"
+        })
+        with urllib.request.urlopen(req, timeout=8) as response:
+            final_url = response.geturl()
+            if not _host_allowed(final_url, domains):
+                return ""
+            raw = response.read(512 * 1024)
+        parser = _ArticleTextParser()
+        parser.feed(raw.decode("utf-8", errors="replace"))
+        candidates = parser.meta + [" ".join(parser.parts)]
+        for candidate in candidates:
+            clean = _clean_text(candidate)
+            if clean and not _contains_arabic(clean) and len(clean) >= 45:
+                return clean[:300]
+    except Exception:
+        pass
+    return ""
 
 
 def _parse_date(value):
@@ -231,6 +294,10 @@ def build_digest(now=None, fetch=_http_get, sources=None):
             entries = parse_feed(fetch(src["url"]), src)
             stats["fetched"] = len(entries)
             for e in entries:
+                # Some local publishers expose only a placeholder in RSS. For those
+                # stories, try the publisher's own page for an English excerpt.
+                if not e.get("summary") and e.get("url") and _host_allowed(e["url"], src["domains"]):
+                    e = {**e, "summary": _article_summary(e["url"], src["domains"])}
                 item = _accept(e, src, now, stats)
                 if item:
                     kept.append(item)
