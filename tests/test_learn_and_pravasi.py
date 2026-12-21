@@ -143,3 +143,29 @@ class SiteTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LiveCheckFixesTests(unittest.TestCase):
+    """Things seen on the live page on 21 Dec 2026."""
+
+    def test_unicode_ellipsis_placeholder_is_not_a_summary(self):
+        raw = (b"<rss><channel><item><title>Bahrain bank launches training</title>"
+               b"<link>https://www.bizbahrain.com/a/</link><description>[\xe2\x80\xa6]</description>"
+               b"<pubDate>Mon, 21 Dec 2026 02:00:00 +0000</pubDate></item></channel></rss>")
+        self.assertEqual(ne.parse_feed(raw, {})[0]["summary"], "")
+
+    def test_gulf_news_sport_and_paid_posts_stay_out(self):
+        gn = next(s for s in cfg.SOURCES if s["name"] == "Gulf News")
+        feed = rss(("Il Forno outlines dining options across UAE branches",
+                    "https://gulfnews.com/friday/friday-partner/il-forno-1.5", "Menu."),
+                   ("Klaasen makes admission after Gulf Giants loss", "https://gulfnews.com/sport/cricket/k-1.5", "Dubai: x."),
+                   ("UAE sets new traffic rules for 2027", "https://gulfnews.com/uae/transport/rules-1.5", "Dubai: x."))
+        d = ne.build_digest(now=NOW, fetch=lambda url: feed, sources=[{**gn, "url": "https://gulfnews.com/f"}])
+        titles = [s["title"] for stories in d["sections"].values() for s in stories]
+        self.assertEqual(titles, ["UAE sets new traffic rules for 2027"])
+
+    def test_visa_news_for_gulf_citizens_abroad_is_not_pravasi(self):
+        self.assertFalse(ne.is_pravasi({"title": "Saudi citizens exempt from entry visa requirements for Serbia",
+                                        "summary": "", "category": "Gulf"}))
+        self.assertTrue(ne.is_pravasi({"title": "UAE changes visit visa rules for families of expats",
+                                       "summary": "", "category": "Gulf"}))

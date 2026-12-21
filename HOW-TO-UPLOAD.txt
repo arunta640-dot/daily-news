@@ -1,0 +1,9 @@
+Daily News fix 2 (21 Dec 2026)
+
+Upload these files on github.com/arunta640-dot/daily-news ("Add file" > "Upload files", drag, "Commit changes"):
+1. Main folder: build_site.py, news_config.py, news_engine.py
+2. Open the "tests" folder, then upload: test_learn_and_pravasi.py
+3. Open ".github", then "workflows", then upload: daily_news.yml
+   (This one was missing last time. It adds the 5:41 backup run.)
+
+GitHub rebuilds the page by itself in about 3 minutes.

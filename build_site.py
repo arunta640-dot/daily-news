@@ -66,6 +66,7 @@ document.querySelectorAll('.archive-date-chip').forEach(chip=>chip.addEventListe
  if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
 }));
 show(['today','learn','archive'].includes(location.hash.slice(1))?location.hash.slice(1):'must');
+window.scrollTo(0,0);addEventListener('load',()=>window.scrollTo(0,0));
 """
 
 

@@ -30,14 +30,12 @@ SOURCES = [
     # ---- India
     {"name": "The Hindu", "url": "https://www.thehindu.com/news/national/feeder/default.rss",
      "domains": ("thehindu.com",), "category": "India", "tier": "major"},
-    {"name": "Indian Express", "url": "https://indianexpress.com/section/india/feed/",
-     "domains": ("indianexpress.com",), "category": "India", "tier": "major"},
     {"name": "Hindustan Times", "url": "https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml",
      "domains": ("hindustantimes.com",), "category": "India", "tier": "major"},
     {"name": "Times of India", "url": "https://timesofindia.indiatimes.com/rssfeeds/-2128936835.cms",
      "domains": ("timesofindia.indiatimes.com", "indiatimes.com"), "category": "India", "tier": "major"},
-    {"name": "PIB (Govt of India)", "url": "https://pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=3",
-     "domains": ("pib.gov.in",), "category": "India", "tier": "official"},
+    # Indian Express, its Explained feed and PIB answer GitHub's servers with "403 Forbidden"
+    # (checked 21 Dec 2026), so they are not listed. PIB's feed also has no dates.
 
     # ---- Kerala (local news from established newsrooms; one outlet is enough here)
     {"name": "The Hindu Kerala", "url": "https://www.thehindu.com/news/national/kerala/feeder/default.rss",
@@ -52,13 +50,11 @@ SOURCES = [
      "keywords": ("bahrain", "manama", "gulf", "gcc", "saudi", "uae", "emirates", "qatar", "kuwait", "oman")},
     {"name": "Gulf News", "url": "https://gulfnews.com/stories.rss",
      "domains": ("gulfnews.com",), "category": "Gulf", "tier": "major",
+     # Its feed also carries sport, restaurant and paid company posts; those stay out of Gulf news.
+     "skip_urls": ("/sport/", "/friday/", "/gn-focus/", "/company-news/", "-partner/"),
      "keywords": ("bahrain", "manama", "gulf", "gcc", "saudi", "uae", "emirates", "qatar", "kuwait", "oman")},
-    # Gulf Daily News (gdnonline.com) removed its RSS feed (the old address now says
-    # "The specified URL cannot be found"), so Bahrain's other English daily is used instead.
-    {"name": "Daily Tribune", "url": "https://www.newsofbahrain.com/rss",
-     "domains": ("newsofbahrain.com",), "category": "Bahrain", "tier": "regional",
-     "keywords": ("bahrain", "manama", "muharraq", "riffa", "isa town", "amwaj", "lmra",
-                  "gulf air", "bapco")},
+    # Gulf Daily News (gdnonline.com) removed its RSS feed, and Daily Tribune (newsofbahrain.com)
+    # answers GitHub's servers with "403 Forbidden" (checked 21 Dec 2026), so neither is listed.
     # Bahrain News Agency (bna.bh) is not listed: its site now shows a "confirm you are human"
     # check before every page, so an automatic reader like this one cannot read its feed.
     {"name": "Biz Bahrain", "url": "https://bizbahrain.com/feed",
@@ -101,8 +97,6 @@ SOURCES = [
      "domains": ("nasa.gov",), "category": "Science", "tier": "official"},
 
     # ---- Explained: background articles that explain *why*, not just *what happened*
-    {"name": "Indian Express Explained", "url": "https://indianexpress.com/section/explained/feed/",
-     "domains": ("indianexpress.com",), "category": "Explained", "tier": "major"},
     {"name": "The Conversation", "url": "https://theconversation.com/global/articles.atom",
      "domains": ("theconversation.com",), "category": "Explained", "tier": "major"},
 
@@ -151,6 +145,7 @@ BLOCK_URL_PARTS = [
     "/opinion", "/comment", "/editorial", "/lifestyle", "/entertainment", "/video",
     "/videos", "/gallery", "/photos", "/podcast", "/sponsored", "/brandstudio",
     "/horoscope", "/astrology", "/cartoon", "/crossword", "/puzzle", "/quiz",
+    "/partner-content", "-partner/", "/brand-studio", "/paid-content",
 ]
 # Market-trading chatter you said you don't want in the daily news. (Economy news about
 # prices, jobs, inflation or fuel stays; stock tips and trading calls go.)
@@ -206,7 +201,8 @@ PRAVASI_PLACES = ["bahrain", "manama", "gulf", "gcc", "saudi", "riyadh", "jeddah
                   "abu dhabi", "sharjah", "qatar", "doha", "kuwait", "oman", "muscat", "west asia"]
 PRAVASI_TOPICS = ["expat", "expatriate", "indian workers", "indian worker", "indians", "indian community",
                   "indian embassy", "indian nationals", "migrant", "work permit", "residency", "residence permit",
-                  "visa", "lmra", "labour", "labor", "gratuity", "remittance", "air india express", "airfare",
+                  "work visa", "visit visa", "residence visa", "family visa", "golden visa", "visa fee",
+                  "visa amnesty", "lmra", "labour", "labor", "gratuity", "remittance", "air india express", "airfare",
                   "air fare", "flights to kerala", "flight to kerala", "deport", "amnesty", "salary", "wage",
                   "end of service", "seafarers", "malayali", "keralite"]
 PRAVASI_STRONG = ["pravasi", "norka", "non-resident indian", "nri ", "nris", "indian expats",

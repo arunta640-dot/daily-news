@@ -196,7 +196,7 @@ def parse_feed(raw, source):
         clean_candidates = [_clean_text(value) for value in summary_candidates if value]
         summary = next((value for value in clean_candidates
                         if value and not re.fullmatch(
-                            r"\s*(?:\[\s*(?:\.\s*){2,}\s*\]|…+|\.{3,})\s*", value)), "")
+                            r"\s*(?:\[\s*(?:(?:\.\s*){2,}|…)\s*\]|…+|\.{3,})\s*", value)), "")
         out.append({
             "title": _clean_text(fields.get("title")),
             "url": (fields.get("link") or "").strip(),
@@ -296,6 +296,9 @@ def _accept(entry, source, now, stats):
     keys = source.get("keywords")
     if keys and not any(k in f"{entry['title']} {entry['summary']}".lower() for k in keys):
         stats["off_topic"] += 1
+        return None
+    if any(part in entry["url"].lower() for part in source.get("skip_urls", ())):
+        stats["unwanted"] += 1
         return None
     if unwanted_reason(entry["title"], entry["summary"], entry["url"]):
         stats["unwanted"] += 1
