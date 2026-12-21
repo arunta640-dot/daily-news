@@ -1,6 +1,9 @@
 name: Daily news
 on:
   schedule:
+    # Two start times: GitHub often starts scheduled runs late (on 20 Dec it was 6 hours late).
+    # Whichever run starts first makes the edition; the other sees today's edition and stops.
+    - cron: "41 2 * * *"  # 05:41 Bahrain time
     - cron: "17 3 * * *"  # 06:17 Bahrain time
   workflow_dispatch:
     inputs:
@@ -34,25 +37,43 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
     steps:
       - uses: actions/checkout@v4
+      - name: Check whether today's edition is already out
+        id: check
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ -f "news_history/$(date -u +%F).json" ]; then
+            echo "Today's edition was already made by the other morning run, so this run stops here."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-python@v5
+        if: steps.check.outputs.skip != 'true'
         with:
           python-version: "3.11"
       - run: python -m unittest discover -s tests -v
+        if: steps.check.outputs.skip != 'true'
       - name: Fetch the news and keep a copy for the weekly review
+        if: steps.check.outputs.skip != 'true'
         run: python daily_news.py --save --no-notify --json digest.json
       - name: Build the web page
+        if: steps.check.outputs.skip != 'true'
         run: python build_site.py --json digest.json --out site
       - uses: actions/upload-pages-artifact@v3
+        if: steps.check.outputs.skip != 'true'
         with:
           path: site
       - uses: actions/upload-artifact@v4
+        if: steps.check.outputs.skip != 'true'
         with:
           name: digest
           path: digest.json
           retention-days: 2
       - name: Save history
+        if: steps.check.outputs.skip != 'true'
         run: |
           git config user.name "daily-news"
           git config user.email "daily-news@users.noreply.github.com"
@@ -63,6 +84,7 @@ jobs:
 
   deploy:
     needs: build
+    if: ${{ needs.build.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
