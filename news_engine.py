@@ -13,13 +13,15 @@ import html
 from html.parser import HTMLParser
 import re
 import urllib.parse
+import urllib.error
 import urllib.request
+import time
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 
 import news_config as cfg
 
-UA = "DailyNewsEngine/1.0 (personal RSS reader)"
+UA = "Mozilla/5.0 (compatible; DailyNewsReader/1.1; personal RSS reader; +https://github.com/arunta640-dot/daily-news)"
 _STOP = set("""a an the and or but of in on at to for from by with as is are was were be been it its this that
 these those after before over under into than then up down out about new says say said will would could
 may might has have had not no more most their his her they them he she we you i our your amid""".split())
@@ -28,14 +30,29 @@ _WS = re.compile(r"\s+")
 
 
 # ----------------------------------------------------------------------------- fetching
-def _http_get(url, timeout=12):
+def _http_get(url, timeout=12, tries=2):
+    """Download a feed. A second try is made after a short pause, because news sites
+    sometimes drop one request (timeouts, 5xx) and work again a moment later."""
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/rss+xml, application/xml, text/xml, */*"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.read()
+    for attempt in range(tries):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return resp.read()
+        except urllib.error.HTTPError as exc:
+            if exc.code < 500 or attempt == tries - 1:  # 403/404 will not fix itself in 2 seconds
+                raise
+        except (urllib.error.URLError, TimeoutError, OSError):
+            if attempt == tries - 1:
+                raise
+        time.sleep(2)
 
 
 def _clean_text(value):
     return _WS.sub(" ", html.unescape(_TAG.sub(" ", value or ""))).strip()
+
+
+_BLOCK_TAGS = ("p", "div", "li", "ul", "ol", "section", "h1", "h2", "h3", "h4", "h5", "h6",
+               "br", "figcaption", "table", "tr", "td", "blockquote")
 
 
 class _ArticleTextParser(HTMLParser):
@@ -43,9 +60,15 @@ class _ArticleTextParser(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.meta = []
+        self.image = ""
         self.parts = []
+        self.blocks = [[]]  # text split at block elements, so menus and paragraphs stay apart
         self._skip = 0
         self._capture = 0
+
+    def _new_block(self):
+        if self.blocks[-1]:
+            self.blocks.append([])
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
@@ -57,10 +80,14 @@ class _ArticleTextParser(HTMLParser):
                 value = _clean_text(attrs.get("content", ""))
                 if value:
                     self.meta.append(value)
+            if key == "og:image" and not self.image:
+                self.image = (attrs.get("content") or "").strip()
         if tag in ("article", "main"):
             self._capture += 1
         if tag == "p" and self._capture and not self._skip:
             self.parts.append(" ")
+        if tag in _BLOCK_TAGS:
+            self._new_block()
 
     def handle_endtag(self, tag):
         if tag in ("script", "style", "noscript", "nav", "footer", "header", "aside"):
@@ -69,16 +96,46 @@ class _ArticleTextParser(HTMLParser):
             self._capture = max(0, self._capture - 1)
         if tag == "p" and self._capture and not self._skip:
             self.parts.append(" ")
+        if tag in _BLOCK_TAGS:
+            self._new_block()
 
     def handle_data(self, data):
         if not self._skip and data.strip() and self._capture:
             self.parts.append(data.strip())
+            self.blocks[-1].append(data.strip())
+
+    def paragraphs(self):
+        return [_clean_text(" ".join(b)) for b in self.blocks if b]
+
+
+def _best_excerpt(parser):
+    """Pick a real sentence from the page, never its menu."""
+    paragraphs = parser.paragraphs()
+    # NASA's Astronomy Picture of the Day puts the real text after "Explanation:".
+    for para in paragraphs:
+        if para.lower().startswith("explanation:"):
+            return para.split(":", 1)[1].strip()
+    # The page's own description (meta tag) first, as before; then the first real paragraph.
+    for meta in parser.meta:
+        clean = _clean_text(meta)
+        if len(clean) >= 45 and not looks_like_menu(clean) and not _contains_arabic(clean):
+            return clean
+    for para in paragraphs:
+        if (len(para) >= 60 and _SENTENCE_END.search(para) and not looks_like_menu(para)
+                and not _contains_arabic(para)):
+            return para
+    return ""
 
 
 def _article_summary(url, domains):
     """Get a short English excerpt from the publisher page when its RSS summary is empty."""
+    return _article_page(url, domains)[0]
+
+
+def _article_page(url, domains):
+    """(excerpt, picture address) from the publisher's own page; ("", "") when it cannot be read."""
     if not _host_allowed(url, domains):
-        return ""
+        return "", ""
     try:
         req = urllib.request.Request(url, headers={
             "User-Agent": UA, "Accept": "text/html,application/xhtml+xml"
@@ -86,18 +143,15 @@ def _article_summary(url, domains):
         with urllib.request.urlopen(req, timeout=8) as response:
             final_url = response.geturl()
             if not _host_allowed(final_url, domains):
-                return ""
+                return "", ""
             raw = response.read(512 * 1024)
         parser = _ArticleTextParser()
         parser.feed(raw.decode("utf-8", errors="replace"))
-        candidates = parser.meta + [" ".join(parser.parts)]
-        for candidate in candidates:
-            clean = _clean_text(candidate)
-            if clean and not _contains_arabic(clean) and len(clean) >= 45:
-                return clean[:300]
+        image = parser.image if parser.image.startswith("https://") else ""
+        return _best_excerpt(parser)[:300], image
     except Exception:
         pass
-    return ""
+    return "", ""
 
 
 def _parse_date(value):
@@ -153,6 +207,34 @@ def parse_feed(raw, source):
     return out
 
 
+_SENTENCE_END = re.compile(r"[.!?](?:\s|$)")
+
+
+def looks_like_menu(text):
+    """True for website menu text ("APOD Science Archive Submissions Index Search ..."),
+    which some pages give instead of a summary. Real summaries are sentences."""
+    text = (text or "").strip()
+    if not text:
+        return False
+    words = re.findall(r"[^\W\d_][\w'’-]*", text[:200])[:15]
+    if len(words) < 6:
+        return False
+    capitalised = sum(w[0].isupper() for w in words) / len(words)
+    return capitalised >= 0.6 and not _SENTENCE_END.search(text[:120])
+
+
+def is_routine(title, source):
+    """True for routine official notices listed in news_config (e.g. RBI auction results)."""
+    patterns = cfg.SKIP_TITLE_LISTS.get(source.get("skip_titles"), [])
+    low = (title or "").lower()
+    return any(re.search(p, low) for p in patterns)
+
+
+def clean_summary(summary):
+    """Hide a 'summary' that is really menu text; the headline is enough then."""
+    return "" if looks_like_menu(summary) else summary
+
+
 # ----------------------------------------------------------------------------- filtering
 def _host_allowed(url, domains):
     host = (urllib.parse.urlparse(url).hostname or "").lower()
@@ -200,6 +282,8 @@ def _accept(entry, source, now, stats):
     # Keep an English headline even when the publisher supplies an Arabic description.
     if _contains_arabic(entry["summary"]):
         entry = {**entry, "summary": ""}
+    if looks_like_menu(entry["summary"]):
+        entry = {**entry, "summary": ""}
     if not _host_allowed(entry["url"], source["domains"]):
         stats["off_domain"] += 1
         return None
@@ -216,8 +300,42 @@ def _accept(entry, source, now, stats):
     if unwanted_reason(entry["title"], entry["summary"], entry["url"]):
         stats["unwanted"] += 1
         return None
+    if is_routine(entry["title"], source):
+        stats["routine"] += 1
+        return None
     return {**entry, "source": source["name"], "outlet": source["domains"][0], "tier": source["tier"],
             "category": source["category"], "tokens": _tokens(entry["title"])}
+
+
+def _has_word(text, words):
+    return any(re.search(r"(?<![a-z])" + re.escape(w.strip()) + (r"(?![a-z])" if not w.endswith(" ") else ""), text)
+               for w in words)
+
+
+def is_pravasi(item):
+    """News for Indians living in the Gulf: a Gulf place plus a pravasi topic, or a strong word."""
+    if item.get("category") in cfg.PRAVASI_SKIP_CATEGORIES:
+        return False
+    text = f" {item.get('title', '')} {item.get('summary', '')} ".lower()
+    if _has_word(text, cfg.PRAVASI_STRONG):
+        return True
+    return _has_word(text, cfg.PRAVASI_PLACES) and _has_word(text, cfg.PRAVASI_TOPICS)
+
+
+def _is_picture(item):
+    return bool(re.search(cfg.PICTURE_TITLE_PATTERN, item.get("title", "").lower()))
+
+
+def _take_picture(items):
+    """The newest picture-of-the-day post, shaped for the Learn tab, or None."""
+    pictures = [i for i in items if _is_picture(i)]
+    if not pictures:
+        return None
+    p = max(pictures, key=lambda i: i["published"])
+    title = re.sub(r"(?i)^apod:\s*", "", p["title"])
+    title = re.split(r"\s+[–-]\s+", title, maxsplit=1)[-1]  # drop the "2026 December 20 –" date part
+    return {"title": title, "url": p["url"], "summary": p.get("summary", ""), "image": p.get("image", ""),
+            "source": p["source"], "published": p["published"].isoformat()}
 
 
 # ----------------------------------------------------------------------------- grouping & ranking
@@ -264,6 +382,7 @@ def _story(group, now):
         "official": official,
         "published": newest.isoformat(),
         "score": round(score, 2),
+        "image": lead.get("image", ""),
         "confirmation": ("Explainer" if group["category"] in cfg.EXPLAINER_CATEGORIES
                          else "Official source" if official and len(pubs) == 1
                          else f"Reported by {len(pubs)} outlets" if len(pubs) > 1
@@ -288,7 +407,7 @@ def build_digest(now=None, fetch=_http_get, sources=None):
 
     def work(src):
         stats = dict(fetched=0, kept=0, invalid=0, off_domain=0, stale_or_undated=0,
-                     off_topic=0, language_filtered=0, unwanted=0, error=None)
+                     off_topic=0, language_filtered=0, unwanted=0, routine=0, error=None)
         kept = []
         try:
             entries = parse_feed(fetch(src["url"]), src)
@@ -296,8 +415,11 @@ def build_digest(now=None, fetch=_http_get, sources=None):
             for e in entries:
                 # Some local publishers expose only a placeholder in RSS. For those
                 # stories, try the publisher's own page for an English excerpt.
+                if looks_like_menu(e.get("summary")):
+                    e = {**e, "summary": ""}  # menu text is no summary; try the page itself
                 if not e.get("summary") and e.get("url") and _host_allowed(e["url"], src["domains"]):
-                    e = {**e, "summary": _article_summary(e["url"], src["domains"])}
+                    summary, image = _article_page(e["url"], src["domains"])
+                    e = {**e, "summary": summary, "image": image}
                 item = _accept(e, src, now, stats)
                 if item:
                     kept.append(item)
@@ -312,6 +434,9 @@ def build_digest(now=None, fetch=_http_get, sources=None):
             stats_by_source[key] = stats
             accepted.extend(kept)
 
+    picture = _take_picture(accepted)
+    accepted = [i for i in accepted if not _is_picture(i)]
+    accepted = [{**i, "category": "Pravasi"} if is_pravasi(i) else i for i in accepted]
     groups = group_stories(accepted)
     dropped_weak = sum(1 for g in groups if not _enough_support(g))
     stories = [_story(g, now) for g in groups if _enough_support(g)]
@@ -325,12 +450,15 @@ def build_digest(now=None, fetch=_http_get, sources=None):
             sections[cat] = ranked[: cfg.PER_CATEGORY.get(cat, 4)]
 
     ok = [k for k, v in stats_by_source.items() if not v["error"]]
+    failed = [{"name": k, "error": v["error"]} for k, v in stats_by_source.items() if v["error"]]
     return {
         "generated_at": now.isoformat(),
         "sections": sections,
         "total_stories": sum(len(v) for v in sections.values()),
         "feeds_ok": len(ok),
         "feeds_total": len(stats_by_source),
+        "feeds_failed": failed,
+        "picture": picture,
         "unconfirmed_dropped": dropped_weak,
         "source_report": stats_by_source,
     }
@@ -354,6 +482,9 @@ def to_text(digest, tz_offset_hours=3, limit=3900):
 def to_notification(digest, per_category=3, limit=3500):
     """Short headline list for a phone notification (full links live in the app)."""
     lines = []
+    word = (digest.get("learn") or {}).get("word")
+    if word:  # first, so a long list can never cut it off
+        lines += [f"WORD OF THE DAY: {word['word']} ({word.get('meaning', '')})", ""]
     for cat, stories in digest["sections"].items():
         lines.append(cat.upper())
         for s in stories[:per_category]:

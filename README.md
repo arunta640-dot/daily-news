@@ -40,7 +40,10 @@ Optional live version: run `pip install -r requirements.txt && streamlit run app
 `python daily_news.py --print` (today) and `python weekly_news.py --print` (must-know list)
 
 ## Check the feeds
-Open *Sources and filter report* in the app after the first run. A feed showing an error needs its URL fixed in `news_config.py`.
+If a feed cannot be read, the bottom of the **Today** tab says how many sources couldn't be read today and lists each one with the reason. The daily run's log (step *Fetch the news*) lists them too. A feed showing an error needs its URL fixed in `news_config.py`.
+
+## Routine notices
+The Reserve Bank of India posts many market notices a day (auction results, money market figures, bank penalties). Those are dropped using the `RBI_ROUTINE` list in `news_config.py`, and an RBI notice reaches **Must know** only if a news outlet also reported it. Policy news, like a repo rate change, still comes through.
 
 ## Tests
 `python -m unittest discover -s tests -v` (offline)

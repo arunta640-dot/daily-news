@@ -1,11 +1,12 @@
 """Look and feel for the Daily News page. Pure HTML/CSS strings, so it is easy to test and restyle."""
 import datetime as dt
+import re
 import html
 
 import news_config as cfg
 
 # One colour per category (like metro lines). Light and dark variants live in the CSS below.
-CAT_CLASS = {"India": "c-india", "Bahrain": "c-bahrain", "Gulf": "c-gulf", "World": "c-world", "Explained": "c-explain", "Economy": "c-econ",
+CAT_CLASS = {"Pravasi": "c-pravasi", "Kerala": "c-kerala", "India": "c-india", "Bahrain": "c-bahrain", "Gulf": "c-gulf", "World": "c-world", "Explained": "c-explain", "Economy": "c-econ",
              "Health": "c-health", "Technology": "c-tech", "Science": "c-sci", "Sports": "c-sport"}
 
 CSS = """
@@ -28,6 +29,7 @@ div[data-baseweb="tab-border"]{background-color:var(--line)!important}
 .dn a:hover .hl,.dn a:focus-visible .hl,.dn a.hl:hover,.dn a.hl:focus-visible{text-decoration:underline;text-underline-offset:3px}
 .dn a:focus-visible{outline:3px solid var(--official);outline-offset:3px;border-radius:4px}
 .c-india{--c:var(--c-india)}.c-bahrain{--c:var(--c-bahrain)}.c-gulf{--c:var(--c-gulf)}.c-world{--c:var(--c-world)}.c-econ{--c:var(--c-econ)}
+.c-pravasi{--c:var(--c-pravasi)}.c-kerala{--c:var(--c-kerala)}.c-learn{--c:var(--c-learn)}
 .c-explain{--c:var(--c-explain)}.c-health{--c:var(--c-health)}.c-tech{--c:var(--c-tech)}.c-sci{--c:var(--c-sci)}.c-sport{--c:var(--c-sport)}
 
 .mast{padding:.45rem 0 .7rem}
@@ -93,6 +95,54 @@ div[data-baseweb="tab-border"]{background-color:var(--line)!important}
 .searchable-story[hidden],.lead[hidden],.sec[hidden],.archive-day[hidden]{display:none!important}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(max-width:420px){.block-container{padding-left:13px!important;padding-right:13px!important}.story .hl{font-size:1.08rem}.lead{padding:1.15rem 1rem .95rem}}
+/* ---- Polish, Dec 2026: phone first, cards, calmer colours ---- */
+:root{--bg:#f3f1ec;--surface:#ffffff;--ink:#1b232c;--muted:#5d6876;--line:#e6e2da;--shadow:0 1px 2px rgba(27,35,44,.06),0 6px 20px rgba(27,35,44,.05);
+--c-pravasi:#b4462a;--c-kerala:#2f8a3e;--c-learn:#7a4fd0}
+@media (prefers-color-scheme: dark){:root{--bg:#0e1217;--surface:#171d25;--ink:#eef2f6;--muted:#9aa7b6;--line:#26303c;--shadow:none;
+--c-pravasi:#ff8a65;--c-kerala:#6fcf7f;--c-learn:#b69cff}}
+.mast{padding:.6rem 0 .4rem}
+.mast .kicker{font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.dn .mast h1{margin-top:.15rem!important}
+.lead{box-shadow:var(--shadow),inset 0 5px 0 var(--c);border-radius:20px;overflow:hidden}
+.lead .pic{display:block;width:calc(100% + 2.4rem);margin:-1.45rem -1.2rem 1rem;aspect-ratio:16/9;object-fit:cover;background:var(--line)}
+.sec,.mk-list,.card{background:var(--surface);border-radius:18px;box-shadow:var(--shadow);padding:.35rem 1.05rem .4rem;margin:1.1rem 0 0}
+.dn .sec h2{padding:.85rem 0 .1rem!important;font-size:1.18rem;margin:0}
+.sec h2:before{height:1.1rem}
+.sec .story,.mk-list .story{padding:.85rem 0 .9rem}
+.story .hl{font-size:1.06rem;line-height:1.32}
+.story .sum{font-size:.95rem;-webkit-line-clamp:2}
+.lead .sum{-webkit-line-clamp:4}
+.meta{font-size:.82rem;gap:.3rem .8rem}
+.meta .src{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.tabs{gap:1.1rem;overflow-x:auto;scrollbar-width:none;backdrop-filter:saturate(1.4) blur(8px);background:color-mix(in srgb,var(--bg) 88%,transparent)}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;min-height:44px}
+.story-search{border-radius:14px;box-shadow:var(--shadow)}
+.filter-chip{min-height:38px}
+.foot{text-align:center;margin-top:1.8rem}
+details.foot{text-align:left;background:var(--surface);border-radius:14px;padding:.7rem 1rem;margin-top:.8rem}
+details.foot summary{cursor:pointer;font-weight:600}
+details.foot ul{margin:.5rem 0 0;padding-left:1.1rem}
+.archive-day{background:var(--surface);border-radius:18px;box-shadow:var(--shadow);padding:.9rem 1.05rem .3rem}
+/* Learn tab */
+.card{padding:1.05rem 1.1rem 1.1rem}
+.card .label{display:flex;align-items:center;gap:.45rem;font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--c)}
+.card .label:before{content:"";width:.55rem;height:.55rem;border-radius:50%;background:var(--c)}
+.card h3{font-size:1.2rem;font-weight:800;line-height:1.25;letter-spacing:-.01em;margin:.45rem 0 .35rem}
+.card p{margin:.35rem 0 0;color:var(--muted);font-size:.97rem}
+.card .more{display:inline-block;margin-top:.7rem;font-size:.88rem;font-weight:600;color:var(--official)}
+.word .w{font-size:clamp(2rem,9vw,2.6rem);font-weight:800;letter-spacing:-.03em;line-height:1.05;margin:.45rem 0 .2rem;color:var(--ink)}
+.word .say{font-size:.92rem;color:var(--muted)}
+.word .mean{font-size:1.08rem;color:var(--ink);font-weight:500;margin-top:.6rem}
+.word .ex{border-left:3px solid var(--c);padding-left:.75rem;font-style:italic}
+.card .pic{display:block;width:calc(100% + 2.2rem);margin:-1.05rem -1.1rem .9rem;max-height:420px;object-fit:cover;border-radius:18px 18px 0 0;background:var(--line)}
+.card.picture p{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.otd{list-style:none;margin:.6rem 0 0;padding:0}
+.otd li{display:grid;grid-template-columns:3.4rem 1fr;gap:.6rem;padding:.6rem 0;border-top:1px solid var(--line);font-size:.95rem}
+.otd li:first-child{border-top:0}
+.otd b{color:var(--c);font-size:1rem}
+@media(max-width:420px){.sec,.mk-list,.card,.archive-day{border-radius:16px;padding-left:.9rem;padding-right:.9rem}
+.card .pic{width:calc(100% + 1.8rem);margin-left:-.9rem;margin-right:-.9rem}.lead .pic{width:calc(100% + 2rem);margin:-1.15rem -1rem .9rem}}
 """
 
 
@@ -143,10 +193,18 @@ def _slug(cat):
     return "sec-" + "".join(ch if ch.isalnum() else "-" for ch in cat.lower())
 
 
+def _picture(url, alt):
+    """An image tag for a publisher's own picture (https only), loaded only when scrolled to."""
+    if not (url or "").startswith("https://"):
+        return ""
+    return f'<img class="pic" src="{_e(url)}" alt="{_e(alt)}" loading="lazy" decoding="async" referrerpolicy="no-referrer">'
+
+
 def lead_html(story, now):
     cls = CAT_CLASS.get(story["category"], "c-world")
     summary = f'<p class="sum">{_e(story["summary"])}</p>' if story["summary"] else ""
-    return (f'<article class="lead searchable-story {cls}" data-category="{_e(story["category"])}">'
+    pic = _picture(story.get("image"), story["title"])
+    return (f'<article class="lead searchable-story {cls}" data-category="{_e(story["category"])}">{pic}'
             f'<div class="cat">{_e(story["category"])}</div><a class="hl" href="{_e(story["url"])}" target="_blank" rel="noopener">{_e(story["title"])}</a>'
             f'{summary}{_meta(story, now)}</article>')
 
@@ -183,12 +241,12 @@ def must_know_html(result):
         parts.append(f'<div class="date">7-day catch-up</div>'
                      f'<div class="state">{result["days_covered"]} saved daily editions available. The most important stories first.</div></div>')
         parts.append(search_toolbar(sorted({s["category"] for s in result["stories"]})))
-        parts.append("".join(_must_know_story_html(s) for s in result["stories"]))
+        parts.append('<div class="mk-list">' + "".join(_must_know_story_html(s) for s in result["stories"]) + '</div>')
     else:
         parts.append('</div><div class="empty"><strong>Nothing qualifies yet</strong>'
                      'Stories appear here when an official source or several outlets report them, or when they stay in the news for days.</div>')
-    parts.append('<p class="foot">Only India, Bahrain, Gulf, World, Economy and Health stories are considered. '
-                 'Sports, technology and science stay in Today.</p></div>')
+    parts.append('<p class="foot">Must know picks from India, Kerala, Bahrain, Gulf, pravasi, world, money and health news. '
+                 'Sports, tech and science stay in Today.</p></div>')
     return "".join(parts)
 
 
@@ -238,7 +296,8 @@ def pick_lead(stories):
     def rank(s):
         text = s["title"].lower()
         strong = s["official"] or s["n_sources"] >= cfg.LEAD_MIN_OUTLETS
-        demoted = any(w in text for w in cfg.LEAD_DEMOTE_WORDS)
+        demoted = (any(w in text for w in cfg.LEAD_DEMOTE_WORDS)
+                   or any(re.search(p, text) for p in getattr(cfg, "LEAD_DEMOTE_TITLE_PATTERNS", [])))
         return (strong and not demoted, not demoted, s["score"])
     return max(news, key=rank)
 
@@ -247,8 +306,8 @@ def page_html(digest, now=None, local_offset_hours=3):
     now = now or dt.datetime.now(dt.timezone.utc)
     local = now + dt.timedelta(hours=local_offset_hours)
     parts = ['<div class="dn">',
-             f'<div class="mast"><h1>Daily News</h1><div class="date">{local:%A, %d %B %Y}</div>'
-             f'<div class="state">Updated {local:%H:%M}, {digest["feeds_ok"]} of {digest["feeds_total"]} sources reachable</div></div>']
+             f'<div class="mast"><div class="kicker">{local:%A, %d %B %Y}</div><h1>Daily News</h1>'
+             f'<div class="state">Updated {local:%H:%M} Bahrain time · {digest["feeds_ok"]} of {digest["feeds_total"]} sources read</div></div>']
     sections = digest["sections"]
     if not sections:
         parts.append('<div class="empty"><strong>No confirmed stories right now</strong>'
@@ -265,5 +324,53 @@ def page_html(digest, now=None, local_offset_hours=3):
             parts.append(f'<section class="sec {CAT_CLASS.get(cat, "c-world")}" id="{_slug(cat)}"><h2>{_e(cat)}</h2>'
                          + "".join(story_html(s, now) for s in rest) + "</section>")
     parts.append(f'<p class="foot">{digest["total_stories"]} stories. {digest["unconfirmed_dropped"]} stories were left out '
-                 f'because too few outlets reported them. Dots show how many outlets reported each story.</p></div>')
+                 f'because too few outlets reported them. Dots show how many outlets reported each story.</p>')
+    failed = digest.get("feeds_failed") or []
+    if failed:
+        rows = "".join(f'<li><b>{_e(f["name"])}</b>: {_e(f["error"])}</li>' for f in failed)
+        parts.append(f'<details class="foot"><summary>{len(failed)} {"source" if len(failed) == 1 else "sources"} couldn\'t be read today</summary>'
+                     f'<ul>{rows}</ul></details>')
+    parts.append('</div>')
+    return "".join(parts)
+
+
+def learn_html(learn, now=None, local_offset_hours=3):
+    """The Learn tab: a word, a space picture, one good article and a few moments from history."""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    local = now + dt.timedelta(hours=local_offset_hours)
+    learn = learn or {}
+    parts = ['<div class="dn c-learn"><div class="mast">'
+             f'<div class="kicker">{local:%A, %d %B}</div><h1>Learn</h1>'
+             '<div class="state">Something new to learn every day.</div></div>']
+    cards = []
+    word = learn.get("word")
+    if word:
+        say = " · ".join(x for x in (f"/{word['say']}/" if word.get("say") else "", word.get("kind", "")) if x)
+        ex = f'<p class="ex">{_e(word["example"])}</p>' if word.get("example") else ""
+        cards.append(f'<section class="card word c-learn"><div class="label">Word of the day</div>'
+                     f'<div class="w">{_e(word["word"])}</div><div class="say">{_e(say)}</div>'
+                     f'<p class="mean">{_e(word.get("meaning", ""))}</p>{ex}'
+                     f'<a class="more" href="{_e(word["url"])}" target="_blank" rel="noopener">More at {_e(word["source"])}</a></section>')
+    pic = learn.get("picture")
+    if pic:
+        summary = f'<p>{_e(pic["summary"])}</p>' if pic.get("summary") else ""
+        cards.append(f'<section class="card picture c-sci">{_picture(pic.get("image"), pic["title"])}'
+                     f'<div class="label">Space picture of the day</div><h3>{_e(pic["title"])}</h3>{summary}'
+                     f'<a class="more" href="{_e(pic["url"])}" target="_blank" rel="noopener">See it at {_e(pic.get("source", "NASA"))}</a></section>')
+    art = learn.get("article")
+    if art:
+        cards.append(f'<section class="card c-explain"><div class="label">Learn one thing today</div>'
+                     f'<h3>{_e(art["title"])}</h3><p>{_e(art["summary"])}</p>'
+                     f'<a class="more" href="{_e(art["url"])}" target="_blank" rel="noopener">Read the full article on Wikipedia</a></section>')
+    days = learn.get("on_this_day") or []
+    if days:
+        rows = "".join(f'<li><b>{_e(str(d["year"]))}</b><a href="{_e(d["url"])}" target="_blank" rel="noopener">{_e(d["text"])}</a></li>'
+                       for d in days)
+        cards.append(f'<section class="card c-world"><div class="label">On this day</div><ul class="otd">{rows}</ul></section>')
+    if cards:
+        parts.extend(cards)
+    else:
+        parts.append('<div class="empty"><strong>Nothing to learn yet today</strong>'
+                     "Couldn't load today's word and picture. They'll be back with the next update.</div>")
+    parts.append('<p class="foot">Everything here is taken word for word from Merriam-Webster, NASA and Wikipedia.</p></div>')
     return "".join(parts)

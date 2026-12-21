@@ -39,6 +39,13 @@ SOURCES = [
     {"name": "PIB (Govt of India)", "url": "https://pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=3",
      "domains": ("pib.gov.in",), "category": "India", "tier": "official"},
 
+    # ---- Kerala (local news from established newsrooms; one outlet is enough here)
+    {"name": "The Hindu Kerala", "url": "https://www.thehindu.com/news/national/kerala/feeder/default.rss",
+     "domains": ("thehindu.com",), "category": "Kerala", "tier": "major"},
+    {"name": "New Indian Express Kerala",
+     "url": "https://www.newindianexpress.com/api/v1/collections/kerala-states.rss?getXmlFeed=true&id=178",
+     "domains": ("newindianexpress.com",), "category": "Kerala", "tier": "major"},
+
     # ---- Bahrain & Gulf (verify these feeds in the Sources panel; local outlets change URLs often)
     {"name": "Al Jazeera (Gulf)", "url": "https://www.aljazeera.com/xml/rss/all.xml",
      "domains": ("aljazeera.com",), "category": "Gulf", "tier": "major",
@@ -46,10 +53,14 @@ SOURCES = [
     {"name": "Gulf News", "url": "https://gulfnews.com/stories.rss",
      "domains": ("gulfnews.com",), "category": "Gulf", "tier": "major",
      "keywords": ("bahrain", "manama", "gulf", "gcc", "saudi", "uae", "emirates", "qatar", "kuwait", "oman")},
-    {"name": "Gulf Daily News", "url": "https://www.gdnonline.com/rss.aspx",
-     "domains": ("gdnonline.com",), "category": "Bahrain", "tier": "regional"},
-    {"name": "Bahrain News Agency", "url": "https://www.bna.bh/en/rss.aspx",
-     "domains": ("bna.bh",), "category": "Bahrain", "tier": "official"},
+    # Gulf Daily News (gdnonline.com) removed its RSS feed (the old address now says
+    # "The specified URL cannot be found"), so Bahrain's other English daily is used instead.
+    {"name": "Daily Tribune", "url": "https://www.newsofbahrain.com/rss",
+     "domains": ("newsofbahrain.com",), "category": "Bahrain", "tier": "regional",
+     "keywords": ("bahrain", "manama", "muharraq", "riffa", "isa town", "amwaj", "lmra",
+                  "gulf air", "bapco")},
+    # Bahrain News Agency (bna.bh) is not listed: its site now shows a "confirm you are human"
+    # check before every page, so an automatic reader like this one cannot read its feed.
     {"name": "Biz Bahrain", "url": "https://bizbahrain.com/feed",
      "domains": ("bizbahrain.com",), "category": "Bahrain", "tier": "regional",
      "keywords": ("bahrain", "manama", "benefitpay", "benefit", "rcsi bahrain", "edamah", "bibf")},
@@ -68,7 +79,10 @@ SOURCES = [
     {"name": "The Hindu Business", "url": "https://www.thehindu.com/business/feeder/default.rss",
      "domains": ("thehindu.com",), "category": "Economy", "tier": "major"},
     {"name": "Reserve Bank of India", "url": "https://rbi.org.in/pressreleases_rss.xml",
-     "domains": ("rbi.org.in",), "category": "Economy", "tier": "official"},
+     "domains": ("rbi.org.in",), "category": "Economy", "tier": "official",
+     # Daily market notices (auctions, money market figures, bank penalties...) are for
+     # bankers, not citizens. Policy news such as a repo rate change still comes through.
+     "skip_titles": "RBI_ROUTINE"},
 
     # ---- Health
     {"name": "WHO", "url": "https://www.who.int/rss-feeds/news-english.xml",
@@ -100,8 +114,9 @@ SOURCES = [
 ]
 
 # Order shown to the reader, and how many stories to show per category.
-CATEGORY_ORDER = ["India", "Bahrain", "Gulf", "World", "Explained", "Economy", "Health", "Technology", "Science", "Sports"]
-PER_CATEGORY = {"India": 6, "Bahrain": 5, "Gulf": 5, "World": 6, "Economy": 4,
+CATEGORY_ORDER = ["Pravasi", "India", "Kerala", "Bahrain", "Gulf", "World", "Explained", "Economy", "Health",
+                  "Technology", "Science", "Sports"]
+PER_CATEGORY = {"Pravasi": 5, "India": 6, "Kerala": 5, "Bahrain": 5, "Gulf": 5, "World": 6, "Economy": 4,
                 "Explained": 4, "Health": 3, "Technology": 3, "Science": 3, "Sports": 3}
 
 # Categories you do not want at all (e.g. {"Sports"}).
@@ -110,7 +125,7 @@ MUTED_CATEGORIES = set()
 # How many different outlets must report a story before it is shown.
 MIN_PUBLISHERS = 2
 # Categories where one reputable outlet is enough (shown with a "1 source" label).
-SINGLE_SOURCE_OK = {"Explained", "Bahrain", "Gulf", "Health", "Technology", "Science", "Sports"}
+SINGLE_SOURCE_OK = {"Explained", "Kerala", "Pravasi", "Bahrain", "Gulf", "Health", "Technology", "Science", "Sports"}
 
 # Only stories from the last N hours.
 MAX_AGE_HOURS = 30
@@ -145,17 +160,67 @@ BLOCK_TRADING = [
     "nifty today", "share price", "multibagger",
 ]
 
+# ---- Routine official notices that are not news for a citizen ------------------
+# Titles from a source with "skip_titles": "RBI_ROUTINE" are dropped when they match one of
+# these (case-insensitive regular expressions). They are dropped from Today, Must know and the
+# notification. Add or remove lines here if you want to see more or fewer RBI notices.
+RBI_ROUTINE = [
+    r"\bauction", r"money market operations", r"treasury bill", r"\bt-bill",
+    r"variable rate (reverse )?repo", r"\bvrrr?\b", r"government securit", r"\bsdl\b",
+    r"\bslbc\b", r"state level bankers", r"reserve money", r"weekly statistical supplement",
+    r"sectoral deployment", r"lending and deposit rates", r"liquidity adjustment facility",
+    r"standing deposit facility", r"marginal standing facility", r"open market operation",
+    r"\bomo\b", r"underwriting", r"cut-off", r"buyback", r"switch of government",
+    r"conversion of government", r"monetary penalty", r"certificate of registration",
+    r"directions? under section 35a", r"amalgamation of", r"overseas investment", r"call money",
+    r"forex swap", r"reference rate", r"redemption price",
+]
+SKIP_TITLE_LISTS = {"RBI_ROUTINE": RBI_ROUTINE}
+
 # ---- "Must know" section: the last 7 days, only what every citizen should know -------------
 # Categories that can appear in it (sports, technology, science and explainers stay in Today only).
-MUST_KNOW_CATEGORIES = {"India", "Bahrain", "Gulf", "World", "Economy", "Health"}
+MUST_KNOW_CATEGORIES = {"Pravasi", "India", "Kerala", "Bahrain", "Gulf", "World", "Economy", "Health"}
 # A story qualifies if an official source reported it, OR 3+ outlets reported it, OR it stayed in the news 2+ days.
 MUST_KNOW_MIN_OUTLETS = 3
 MUST_KNOW_MIN_DAYS = 2
 MUST_KNOW_LIMIT = 10          # total stories shown
 MUST_KNOW_PER_CATEGORY = 4    # so one topic cannot fill the whole list
+# Official sources that post many small notices a day. Their stories count for Must know only
+# when at least one news outlet also reported them (a repo rate decision will be; a circular
+# about branch rules will not). They still appear in Today.
+MUST_KNOW_OFFICIAL_NEEDS_OUTLET = {"Reserve Bank of India"}
 
 # ---- Top story on the Today tab ---------------------------------------------
 # The big card prefers stories that are official or reported by 3+ outlets, and avoids these
 # local-incident words (such stories still appear in the lists, just not as the top story).
 LEAD_DEMOTE_WORDS = ["accident", "collides", "collision", "stabbed", "murder", "arrested", "robbery", "suicide"]
+# Regular picture-of-the-day posts are not news, so they never become the top story.
+LEAD_DEMOTE_TITLE_PATTERNS = [r"^apod:", r"picture of the day"]
 LEAD_MIN_OUTLETS = 3
+
+# ---- Pravasi corner: news for Indians living in the Gulf --------------------
+# Picked from the stories above (all outlets). A story goes here when it mentions a Gulf place
+# AND a pravasi topic, or uses one of the PRAVASI_STRONG words. It is then shown here only,
+# not again in its own category.
+PRAVASI_PLACES = ["bahrain", "manama", "gulf", "gcc", "saudi", "riyadh", "jeddah", "uae", "dubai",
+                  "abu dhabi", "sharjah", "qatar", "doha", "kuwait", "oman", "muscat", "west asia"]
+PRAVASI_TOPICS = ["expat", "expatriate", "indian workers", "indian worker", "indians", "indian community",
+                  "indian embassy", "indian nationals", "migrant", "work permit", "residency", "residence permit",
+                  "visa", "lmra", "labour", "labor", "gratuity", "remittance", "air india express", "airfare",
+                  "air fare", "flights to kerala", "flight to kerala", "deport", "amnesty", "salary", "wage",
+                  "end of service", "seafarers", "malayali", "keralite"]
+PRAVASI_STRONG = ["pravasi", "norka", "non-resident indian", "nri ", "nris", "indian expats",
+                  "indian expatriates", "gulf returnee", "gulf returnees", "emigration act", "loka kerala sabha"]
+PRAVASI_SKIP_CATEGORIES = {"Explained", "Sports", "Technology", "Science", "Health"}
+
+# ---- Learn tab ---------------------------------------------------------------
+# Picture posts from NASA (titles that start "APOD:") go to the Learn tab, not the Science list.
+PICTURE_TITLE_PATTERN = r"^apod:"
+# Word of the day: Merriam-Webster's own feed (their definition and example sentence).
+WORD_FEED = "https://www.merriam-webster.com/wotd/feed/rss2"
+# Today's featured article and "On this day" from Wikipedia's free daily feed.
+WIKI_FEED = "https://api.wikimedia.org/feed/v1/wikipedia/en/featured/{date}"
+ON_THIS_DAY_COUNT = 3
+# On this day: events with these words are skipped when there are calmer ones to show.
+ON_THIS_DAY_AVOID = ["killed", "kill", "massacre", "bomb", "attack", "murder", "shot", "dies", "died",
+                     "crash", "war", "execut", "terror", "riot"]

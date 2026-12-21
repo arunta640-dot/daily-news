@@ -7,6 +7,7 @@ import tempfile
 import news_config as cfg
 import news_engine
 
+_SOURCES_BY_NAME = {src["name"]: src for src in cfg.SOURCES}
 HISTORY_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "news_history")
 
 
@@ -51,6 +52,12 @@ def _merge_stories(history):
                     continue
                 if news_engine._contains_arabic(s.get("summary", "")):
                     s = {**s, "summary": ""}
+                # Older saved editions may hold routine notices (e.g. RBI auction results)
+                # or menu text as a summary; both are cleaned with today's rules.
+                if news_engine.is_routine(s.get("title", ""), _SOURCES_BY_NAME.get(s.get("lead_source"), {})):
+                    continue
+                if news_engine.looks_like_menu(s.get("summary", "")):
+                    s = {**s, "summary": ""}
                 tokens = news_engine._tokens(s["title"])
                 for g in groups:
                     # Keep the first headline as the cluster anchor. Growing a union
@@ -74,8 +81,15 @@ def _merge_stories(history):
 
 def build_must_know(history):
     """The short list of stories every citizen should know from the last days (see news_config.MUST_KNOW_*)."""
+    noisy = getattr(cfg, "MUST_KNOW_OFFICIAL_NEEDS_OUTLET", set())
+
+    def notice_only(s):
+        """A story that only a noisy official source (e.g. RBI) reported."""
+        names = {src.get("name") for src in s.get("sources", [])} | {s.get("lead_source")}
+        return s["official"] and bool(names & noisy) and s["max_sources"] < 2
+
     qualified = [s for s in _merge_stories(history)
-                 if s["category"] in cfg.MUST_KNOW_CATEGORIES
+                 if s["category"] in cfg.MUST_KNOW_CATEGORIES and not notice_only(s)
                  and (s["official"] or s["max_sources"] >= cfg.MUST_KNOW_MIN_OUTLETS
                       or s["days_seen"] >= cfg.MUST_KNOW_MIN_DAYS)]
     qualified.sort(key=lambda s: -s["week_score"])

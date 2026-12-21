@@ -9,6 +9,7 @@ import argparse
 import json
 import os
 
+import learn
 import news_engine
 import news_history
 import news_ui
@@ -64,7 +65,7 @@ document.querySelectorAll('.archive-date-chip').forEach(chip=>chip.addEventListe
  const target=document.getElementById(chip.dataset.dateTarget);
  if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
 }));
-show(['today','archive'].includes(location.hash.slice(1))?location.hash.slice(1):'must');
+show(['today','learn','archive'].includes(location.hash.slice(1))?location.hash.slice(1):'must');
 """
 
 
@@ -73,14 +74,18 @@ def render(digest, must_know, archive_history=None):
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f1ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1217" media="(prefers-color-scheme: dark)">
 <title>Daily News</title>
 <style>{news_ui.CSS}{PAGE_CSS}</style></head>
 <body><main>
 <div class="tabs" role="tablist" aria-label="News sections"><button role="tab" data-t="must" aria-selected="true">Must know</button>
 <button role="tab" data-t="today" aria-selected="false">Today</button>
+<button role="tab" data-t="learn" aria-selected="false">Learn</button>
 <button role="tab" data-t="archive" aria-selected="false">Archive</button></div>
 <div class="pane" id="must">{news_ui.must_know_html(must_know)}</div>
 <div class="pane" id="today" hidden>{news_ui.page_html(digest)}</div>
+<div class="pane" id="learn" hidden>{news_ui.learn_html(digest.get("learn"))}</div>
 <div class="pane" id="archive" hidden>{news_ui.archive_html(archive_history or [])}</div>
 </main><script>{SCRIPT}</script></body></html>"""
 
@@ -95,6 +100,7 @@ if __name__ == "__main__":
             digest = json.load(fh)
     else:
         digest = news_engine.build_digest()
+        digest["learn"] = learn.build_learn(picture=digest.get("picture"))
     os.makedirs(args.out, exist_ok=True)
     archive_history = news_history.load_days(days=30)
     today = digest["generated_at"][:10]
