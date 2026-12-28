@@ -67,3 +67,9 @@ class MoneyTests(unittest.TestCase):
             self.assertTrue(ne.is_routine(bad, src), bad)
         for good in ("Gold drops as investors track impact of rising West Asia tensions", "Upbeat dollar drags rupee to one-month low of 93.49"):
             self.assertFalse(ne.is_routine(good, src), good)
+
+    def test_notification_starts_with_the_rates(self):
+        self.assertEqual(money.notification_text(money.build_money(NOW, fake())),
+                         "GOLD 22 carat, 1 g: BHD 39.893, down 4.0%\n1 DINAR: ₹250.00, up 1.1%\n\n")
+        self.assertEqual(money.notification_text(None), "")
+        self.assertEqual(money.notification_text({"gold": None, "rupee": None}), "")

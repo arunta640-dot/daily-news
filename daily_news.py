@@ -49,4 +49,4 @@ if __name__ == "__main__":
         print(news_engine.to_text(digest))
     elif not args.no_notify:
         local = dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=3)
-        notify.push(f"News Mate {local:%d %b}", news_engine.to_notification(digest))
+        notify.push(f"News Mate {local:%d %b}", money.notification_text(digest.get("money")) + news_engine.to_notification(digest))

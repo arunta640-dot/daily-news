@@ -93,3 +93,21 @@ def build_money(now=None, fetch=news_engine._http_get):
     except Exception as exc:
         money["errors"].append(f"Gold rate: {type(exc).__name__}: {exc}"[:160])
     return money
+
+
+def notification_text(money):
+    """Two short lines for the top of the morning notification; empty when no rate could be read."""
+    def move(m):
+        day = (m or {}).get("day")
+        if not day:
+            return ""
+        if abs(day["pct"]) < 0.05:
+            return ", no change"
+        return f", {'up' if day['pct'] > 0 else 'down'} {abs(day['pct']):.1f}%"
+    gold, rupee = (money or {}).get("gold"), (money or {}).get("rupee")
+    lines = []
+    if gold:
+        lines.append(f"GOLD 22 carat, 1 g: BHD {gold['bhd']['22']:.3f}{move(gold['moves'])}")
+    if rupee:
+        lines.append(f"1 DINAR: ₹{rupee['inr_per_bhd']:.2f}{move(rupee['moves'])}")
+    return "\n".join(lines) + "\n\n" if lines else ""
