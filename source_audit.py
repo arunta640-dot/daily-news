@@ -8,24 +8,24 @@ import news_engine
 
 # Research candidates only. Keep these separate from cfg.SOURCES until validated.
 CANDIDATES = [
-    {"name": n, "url": u, "domains": d, "category": "Economy", "tier": "major", **({"keywords": ("gold", "rupee", "nri", "remittance", "repo rate", "income tax", "inflation")} if k else {})}
-    for n, u, d, k in [
-        ("BusinessLine Gold", "https://www.thehindubusinessline.com/markets/gold/feeder/default.rss", ("thehindubusinessline.com",), 0),
-        ("BusinessLine Forex", "https://www.thehindubusinessline.com/markets/forex/feeder/default.rss", ("thehindubusinessline.com",), 0),
-        ("BusinessLine Money", "https://www.thehindubusinessline.com/money-and-banking/feeder/default.rss", ("thehindubusinessline.com",), 0),
-        ("BusinessLine Commodities", "https://www.thehindubusinessline.com/markets/commodities/feeder/default.rss", ("thehindubusinessline.com",), 1),
-        ("Mint Money", "https://www.livemint.com/rss/money", ("livemint.com",), 1),
-        ("Mint Markets", "https://www.livemint.com/rss/markets", ("livemint.com",), 1),
-        ("ET Commodities", "https://economictimes.indiatimes.com/markets/commodities/rssfeeds/1808152121.cms", ("economictimes.indiatimes.com",), 1),
-        ("ET NRI", "https://economictimes.indiatimes.com/nri/rssfeeds/7771250.cms", ("economictimes.indiatimes.com",), 0),
-        ("ET Wealth", "https://economictimes.indiatimes.com/wealth/rssfeeds/837555174.cms", ("economictimes.indiatimes.com",), 1),
-        ("The Hindu Markets", "https://www.thehindu.com/business/markets/feeder/default.rss", ("thehindu.com",), 1),
-        ("The Hindu Economy", "https://www.thehindu.com/business/Economy/feeder/default.rss", ("thehindu.com",), 0),
-        ("Gulf News money", "https://gulfnews.com/stories.rss", ("gulfnews.com",), 1),
-        ("CNBC Commodities", "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664", ("cnbc.com",), 1),
-        ("Hindustan Times Business", "https://www.hindustantimes.com/feeds/rss/business/rssfeed.xml", ("hindustantimes.com",), 1),
-        ("Times of India Business", "https://timesofindia.indiatimes.com/rssfeeds/1898055.cms", ("timesofindia.indiatimes.com",), 1),
-    ]]
+    {"name": "Gulf News (candidate)", "url": "https://gulfnews.com/stories.rss",
+     "domains": ("gulfnews.com",), "category": "Bahrain & Gulf", "tier": "major",
+     "keywords": ("bahrain", "manama", "gulf", "gcc", "saudi", "uae", "emirates", "qatar", "kuwait", "oman")},
+    {"name": "MEED Bahrain (candidate)", "url": "https://www.meed.com/countries/gcc/bahrain/rss/feed",
+     "domains": ("meed.com",), "category": "Bahrain & Gulf", "tier": "major"},
+    {"name": "Biz Bahrain (candidate)", "url": "https://bizbahrain.com/feed",
+     "domains": ("bizbahrain.com",), "category": "Bahrain & Gulf", "tier": "regional",
+     "keywords": ("bahrain", "manama", "benefitpay", "benefit", "rcsi bahrain", "edamah", "bibf")},
+    {"name": "Al-Bilad (candidate)", "url": "https://albiladpress.com/rss",
+     "domains": ("albiladpress.com",), "category": "Bahrain & Gulf", "tier": "major",
+     "keywords": ("البحرين", "المنامة", "بحريني", "البحرينية", "bahrain", "manama")},
+    {"name": "Bahrain This Week (candidate)", "url": "https://bahrainthisweek.com/feed",
+     "domains": ("bahrainthisweek.com",), "category": "Bahrain & Gulf", "tier": "regional"},
+    {"name": "Bahrain Mirror (candidate)", "url": "https://www.bahrainmirror.com/rss.xml",
+     "domains": ("bahrainmirror.com",), "category": "Bahrain & Gulf", "tier": "regional"},
+    {"name": "24x7 News Bahrain (candidate)", "url": "https://twentyfoursevennews.com/feed/",
+     "domains": ("twentyfoursevennews.com",), "category": "Bahrain & Gulf", "tier": "regional"},
+]
 
 
 def audit_sources(sources, now, include_items=False):
@@ -110,13 +110,6 @@ def _table(lines, rows):
 
 
 def main():
-    import money
-    print("MONEY " + json.dumps(money.build_money()))
-    for u in (money.SPOT, money.HISTORY, money.SECOND):
-        try:
-            print("RAW", u, news_engine._http_get(u)[:500])
-        except Exception as e:
-            print("RAW", u, e)
     result = audit()
     Path("source_audit.json").write_text(
         json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8"

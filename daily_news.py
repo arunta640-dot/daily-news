@@ -11,6 +11,7 @@ import datetime as dt
 import json
 
 import learn
+import money
 import news_engine
 import news_history
 import notify
@@ -29,6 +30,7 @@ if __name__ == "__main__":
     else:
         digest = news_engine.build_digest()
         digest["learn"] = learn.build_learn(picture=digest.get("picture"))
+        digest["money"] = money.build_money()
     if not args.from_json:
         # Shown in the GitHub Actions log, so a broken feed is easy to spot.
         print(f"Sources read: {digest['feeds_ok']} of {digest['feeds_total']}")
@@ -36,6 +38,8 @@ if __name__ == "__main__":
             print(f"  could not read {failed['name']}: {failed['error']}")
         for problem in digest["learn"]["errors"]:
             print(f"  Learn tab: {problem}")
+        for problem in digest["money"]["errors"]:
+            print(f"  Money: {problem}")
     if args.json:
         with open(args.json, "w", encoding="utf-8") as fh:
             json.dump(digest, fh, ensure_ascii=False, indent=2)

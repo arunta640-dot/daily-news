@@ -67,6 +67,16 @@ SOURCES = [
      "domains": ("bbc.co.uk", "bbc.com"), "category": "Gulf", "tier": "major",
      "keywords": ("bahrain", "manama", "gulf", "gcc", "saudi", "uae", "emirates", "qatar", "kuwait", "oman")},
 
+    # ---- Money: gold, rupee and personal money news (checked on GitHub's servers, 28 Dec 2026)
+    {"name": "BusinessLine Gold", "url": "https://www.thehindubusinessline.com/markets/gold/feeder/default.rss",
+     "domains": ("thehindubusinessline.com",), "category": "Money", "tier": "major",
+     "skip_urls": ("/gold-rate-today/",), "skip_titles": "MONEY_FORECASTS"},
+    {"name": "BusinessLine Rupee", "url": "https://www.thehindubusinessline.com/markets/forex/feeder/default.rss",
+     "domains": ("thehindubusinessline.com",), "category": "Money", "tier": "major", "skip_titles": "MONEY_FORECASTS"},
+    {"name": "Mint Money", "url": "https://www.livemint.com/rss/money",
+     "domains": ("livemint.com",), "category": "Money", "tier": "major", "skip_titles": "MONEY_FORECASTS",
+     "keywords": ("gold", "rupee", "nri", "non-resident", "remittance", "repo rate", "income tax", "fixed deposit", "epf", "insurance")},
+
     # ---- Economy & everyday money (prices, jobs, inflation, fuel; not stock tips)
     {"name": "BBC Business", "url": "https://feeds.bbci.co.uk/news/business/rss.xml",
      "domains": ("bbc.co.uk", "bbc.com"), "category": "Economy", "tier": "major"},
@@ -108,9 +118,9 @@ SOURCES = [
 ]
 
 # Order shown to the reader, and how many stories to show per category.
-CATEGORY_ORDER = ["Pravasi", "India", "Kerala", "Bahrain", "Gulf", "World", "Explained", "Economy", "Health",
+CATEGORY_ORDER = ["Money", "Pravasi", "India", "Kerala", "Bahrain", "Gulf", "World", "Explained", "Economy", "Health",
                   "Technology", "Science", "Sports"]
-PER_CATEGORY = {"Pravasi": 5, "India": 6, "Kerala": 5, "Bahrain": 5, "Gulf": 5, "World": 6, "Economy": 4,
+PER_CATEGORY = {"Money": 4, "Pravasi": 5, "India": 6, "Kerala": 5, "Bahrain": 5, "Gulf": 5, "World": 6, "Economy": 4,
                 "Explained": 4, "Health": 3, "Technology": 3, "Science": 3, "Sports": 3}
 
 # Categories you do not want at all (e.g. {"Sports"}).
@@ -119,7 +129,7 @@ MUTED_CATEGORIES = set()
 # How many different outlets must report a story before it is shown.
 MIN_PUBLISHERS = 2
 # Categories where one reputable outlet is enough (shown with a "1 source" label).
-SINGLE_SOURCE_OK = {"Explained", "Kerala", "Pravasi", "Bahrain", "Gulf", "Health", "Technology", "Science", "Sports"}
+SINGLE_SOURCE_OK = {"Money", "Explained", "Kerala", "Pravasi", "Bahrain", "Gulf", "Health", "Technology", "Science", "Sports"}
 
 # Only stories from the last N hours.
 MAX_AGE_HOURS = 30
@@ -174,7 +184,7 @@ SKIP_TITLE_LISTS = {"RBI_ROUTINE": RBI_ROUTINE}
 
 # ---- "Must know" section: the last 7 days, only what every citizen should know -------------
 # Categories that can appear in it (sports, technology, science and explainers stay in Today only).
-MUST_KNOW_CATEGORIES = {"Pravasi", "India", "Kerala", "Bahrain", "Gulf", "World", "Economy", "Health"}
+MUST_KNOW_CATEGORIES = {"Money", "Pravasi", "India", "Kerala", "Bahrain", "Gulf", "World", "Economy", "Health"}
 # A story qualifies if an official source reported it, OR 3+ outlets reported it, OR it stayed in the news 2+ days.
 MUST_KNOW_MIN_OUTLETS = 3
 MUST_KNOW_MIN_DAYS = 2
@@ -192,6 +202,18 @@ LEAD_DEMOTE_WORDS = ["accident", "collides", "collision", "stabbed", "murder", "
 # Regular picture-of-the-day posts are not news, so they never become the top story.
 LEAD_DEMOTE_TITLE_PATTERNS = [r"^apod:", r"picture of the day"]
 LEAD_MIN_OUTLETS = 3
+
+# ---- Money: gold and rupee news ----------------------------------------------
+# Facts only: headlines that guess future prices or tell people what to buy are dropped.
+MONEY_FORECASTS = [
+    r"\bshould (you|i|investors)\b", r"\b(buy|sell|hold)\b", r"\boutlook\b", r"\bforecast", r"\bpredict",
+    r"\bto (hit|touch|reach|cross)\b", r"\bwill (gold|rupee|silver)\b", r"\bmcx\b", r"\bstrateg", r"\bexperts? (say|suggest)",
+    r"\bmultibagger", r"\bstocks?\b", r"\bmutual funds?\b", r"\bbitcoin|\bcrypto", r"\bbest\b", r"\btop \d+",
+]
+SKIP_TITLE_LISTS["MONEY_FORECASTS"] = MONEY_FORECASTS
+# Gold and rupee stories from other business and Gulf feeds also go to Money.
+MONEY_TITLE_PATTERN = r"\brupee\b|\bgold (price|rate|import|dut|loan|drops|falls|rises|slips|gains|climbs)"
+MONEY_FROM_CATEGORIES = {"Economy", "Gulf", "India"}
 
 # ---- Pravasi corner: news for Indians living in the Gulf --------------------
 # Picked from the stories above (all outlets). A story goes here when it mentions a Gulf place

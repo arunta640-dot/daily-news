@@ -6,7 +6,7 @@ import html
 import news_config as cfg
 
 # One colour per category (like metro lines). Light and dark variants live in the CSS below.
-CAT_CLASS = {"Pravasi": "c-pravasi", "Kerala": "c-kerala", "India": "c-india", "Bahrain": "c-bahrain", "Gulf": "c-gulf", "World": "c-world", "Explained": "c-explain", "Economy": "c-econ",
+CAT_CLASS = {"Money": "c-money", "Pravasi": "c-pravasi", "Kerala": "c-kerala", "India": "c-india", "Bahrain": "c-bahrain", "Gulf": "c-gulf", "World": "c-world", "Explained": "c-explain", "Economy": "c-econ",
              "Health": "c-health", "Technology": "c-tech", "Science": "c-sci", "Sports": "c-sport"}
 
 CSS = """
@@ -14,9 +14,9 @@ CSS = """
 /* Text: 13, 15, 18, 24, 32. Gaps: 8, 16, 24, 32 (4 only inside small items). */
 :root{--bg:#f3f1ec;--surface:#fff;--ink:#1b232c;--muted:#56606d;--line:#dcd7cd;--link:#1d5fd0;--sun:#f5a83c;
 --s1:.8125rem;--s2:.9375rem;--s3:1.125rem;--s4:1.5rem;--s5:2rem;
---c-pravasi:#b4462a;--c-kerala:#2f8a3e;--c-india:#c65f00;--c-bahrain:#087f8c;--c-gulf:#c8102e;--c-world:#1d5fd0;--c-econ:#0f8a5f;--c-health:#b02a80;--c-explain:#8a5a2b;--c-tech:#6444d0;--c-sci:#0a7f98;--c-sport:#8c6a0e;--c-learn:#7a4fd0}
+--c-pravasi:#b4462a;--c-kerala:#2f8a3e;--c-india:#c65f00;--c-bahrain:#087f8c;--c-gulf:#c8102e;--c-world:#1d5fd0;--c-econ:#0f8a5f;--c-health:#b02a80;--c-explain:#8a5a2b;--c-tech:#6444d0;--c-sci:#0a7f98;--c-sport:#8c6a0e;--c-learn:#7a4fd0;--c-money:#a06a00}
 @media (prefers-color-scheme:dark){:root{--bg:#0e1217;--surface:#171d25;--ink:#eef2f6;--muted:#9aa7b6;--line:#2b3541;--link:#7fadff;
---c-pravasi:#ff8a65;--c-kerala:#6fcf7f;--c-india:#ff9a3d;--c-bahrain:#4cc4cf;--c-gulf:#ff5a73;--c-world:#6fa3ff;--c-econ:#45c796;--c-health:#ee6fbf;--c-explain:#d9a566;--c-tech:#a08cff;--c-sci:#4cc4dd;--c-sport:#e0b54a;--c-learn:#b69cff}}
+--c-pravasi:#ff8a65;--c-kerala:#6fcf7f;--c-india:#ff9a3d;--c-bahrain:#4cc4cf;--c-gulf:#ff5a73;--c-world:#6fa3ff;--c-econ:#45c796;--c-health:#ee6fbf;--c-explain:#d9a566;--c-tech:#a08cff;--c-sci:#4cc4dd;--c-sport:#e0b54a;--c-learn:#b69cff;--c-money:#f5c04f}}
 /* Streamlit version (app.py) */
 .stApp{background:var(--bg)}
 header[data-testid="stHeader"],footer,#MainMenu{display:none!important}
@@ -27,7 +27,7 @@ header[data-testid="stHeader"],footer,#MainMenu{display:none!important}
 .dn a{color:inherit;text-decoration:none}
 .dn a.hl:hover{text-decoration:underline;text-underline-offset:3px}
 .dn a:focus-visible,.dn button:focus-visible{outline:3px solid var(--link);outline-offset:2px;border-radius:4px}
-.c-pravasi{--c:var(--c-pravasi)}.c-kerala{--c:var(--c-kerala)}.c-india{--c:var(--c-india)}.c-bahrain{--c:var(--c-bahrain)}.c-gulf{--c:var(--c-gulf)}.c-world{--c:var(--c-world)}.c-explain{--c:var(--c-explain)}.c-econ{--c:var(--c-econ)}.c-health{--c:var(--c-health)}.c-tech{--c:var(--c-tech)}.c-sci{--c:var(--c-sci)}.c-sport{--c:var(--c-sport)}.c-learn{--c:var(--c-learn)}
+.c-money{--c:var(--c-money)}.c-pravasi{--c:var(--c-pravasi)}.c-kerala{--c:var(--c-kerala)}.c-india{--c:var(--c-india)}.c-bahrain{--c:var(--c-bahrain)}.c-gulf{--c:var(--c-gulf)}.c-world{--c:var(--c-world)}.c-explain{--c:var(--c-explain)}.c-econ{--c:var(--c-econ)}.c-health{--c:var(--c-health)}.c-tech{--c:var(--c-tech)}.c-sci{--c:var(--c-sci)}.c-sport{--c:var(--c-sport)}.c-learn{--c:var(--c-learn)}
 
 /* Page heading: the same three lines on every tab, so nothing jumps */
 .mast{padding:8px 0 16px}
@@ -77,6 +77,23 @@ header[data-testid="stHeader"],footer,#MainMenu{display:none!important}
 .archive-cat{font-size:var(--s1);font-weight:700;margin:0 0 8px;break-after:avoid}
 .searchable-story[hidden],.lead[hidden],.sec[hidden],.archive-day[hidden],.archive-group[hidden]{display:none!important}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* Money rates */
+.rates{background:var(--surface);border-radius:16px;padding:16px;margin:0 0 24px;break-inside:avoid}
+.rate-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:16px}
+.rate .what,.rate .move{font-size:var(--s1);color:var(--muted)}
+.rate .what{font-weight:700;color:var(--ink)}
+.rate .big{font-size:var(--s4);font-weight:800;letter-spacing:-.02em;line-height:1.35;white-space:nowrap}
+.rates details{border-top:1px solid var(--line);margin-top:16px}
+.rates summary{display:flex;align-items:center;min-height:40px;margin-bottom:-12px;font-weight:700;color:var(--link);cursor:pointer;list-style:none}
+.rates summary::-webkit-details-marker{display:none}
+.rates details[open] summary{margin-bottom:0}
+.rates table{width:100%;table-layout:fixed;border-collapse:collapse;margin-bottom:16px;font-size:var(--s1)}
+.rates th,.rates td{padding:8px 0;border-bottom:1px solid var(--line);text-align:right;font-weight:500;vertical-align:top}
+.rates th:first-child,.rates td:first-child{text-align:left;width:50%}
+.rates thead th{color:var(--muted)}
+.rates .note{font-size:var(--s1);color:var(--muted);margin:8px 0 0}
+.rates[hidden]{display:none!important}
 
 /* Learn */
 .card{background:var(--surface);border-radius:16px;padding:16px;margin:0 0 16px;overflow:hidden;break-inside:avoid}
@@ -271,6 +288,59 @@ def pick_lead(stories):
     return max(news, key=rank)
 
 
+def _indian(number):
+    """79132 -> 79,132 and 1234567 -> 12,34,567 (Indian commas)."""
+    text = str(int(number))
+    head, tail = text[:-3], text[-3:]
+    return (re.sub(r"(?<=\d)(?=(\d\d)+$)", ",", head) + "," if head else "") + tail
+
+
+def _move(move):
+    if not move:
+        return ""
+    day = dt.date.fromisoformat(move["since"])
+    if abs(move["pct"]) < 0.05:
+        return f"Same as {day.day} {day:%b}"
+    word = "Up" if move["pct"] > 0 else "Down"
+    return f"{word} {abs(move['pct']):.1f}% since {day.day} {day:%b}"
+
+
+def _pct(move):
+    return f"{move['pct']:+.1f}%".replace("-", "−") if move else "–"
+
+
+def rates_html(money, local_offset_hours=3):
+    """Gold and rupee rates. Facts only; empty when no rate could be read."""
+    gold, rupee = (money or {}).get("gold"), (money or {}).get("rupee")
+    tiles, rows, moves, links = [], [], [], []
+    if gold:
+        tiles.append('<div class="rate"><div class="what">Gold, 22 carat, 1 g</div>'
+                     f'<div class="big">BHD {gold["bhd"]["22"]:.3f}</div><div class="move">{_move(gold["moves"]["day"])}</div></div>')
+        inr = gold.get("inr") or {}
+        for key, label in (("22", "22 carat, 1 g"), ("24", "24 carat, 1 g"), ("pavan", "1 pavan (8 g, 22 carat)")):
+            rupees = f'₹{_indian(inr[key])}' if key in inr else "–"
+            rows.append(f'<tr><td>{label}</td><td>{gold["bhd"][key]:.3f}</td><td>{rupees}</td></tr>')
+        moves.append(("Gold", gold["moves"]))
+        links.append('<a class="source-link" href="https://xaus.com" target="_blank" rel="noopener">xaus.com</a>')
+    if rupee:
+        tiles.append('<div class="rate"><div class="what">1 dinar in rupees</div>'
+                     f'<div class="big">₹{rupee["inr_per_bhd"]:.2f}</div><div class="move">{_move(rupee["moves"]["day"])}</div></div>')
+        moves.append(("Dinar in rupees", rupee["moves"]))
+        links.append('<a class="source-link" href="https://frankfurter.dev" target="_blank" rel="noopener">European Central Bank rates</a>')
+    if not tiles:
+        return ""
+    prices = ('<table><thead><tr><th>Gold</th><th>BHD</th><th>Rupees</th></tr></thead><tbody>' + "".join(rows) + '</tbody></table>') if rows else ""
+    change = ('<table><thead><tr><th>Change in</th><th>1 week</th><th>1 month</th></tr></thead><tbody>'
+              + "".join(f'<tr><td>{n}</td><td>{_pct(m["week"])}</td><td>{_pct(m["month"])}</td></tr>' for n, m in moves) + '</tbody></table>')
+    notes = []
+    if gold:
+        notes.append("This is the world gold rate. Shops charge more, for making and tax, and India also adds import duty.")
+    if rupee:
+        notes.append("Exchange houses usually give a little less than this rupee rate.")
+    return (f'<div class="rates"><div class="rate-row">{"".join(tiles)}</div><details><summary>More rates</summary>{prices}{change}'
+            f'<p class="note">{" ".join(notes)}</p><p class="note">Rates from {" and ".join(links)}.</p></details></div>')
+
+
 def page_html(digest, now=None, local_offset_hours=3):
     now = now or dt.datetime.now(dt.timezone.utc)
     local = now + dt.timedelta(hours=local_offset_hours)
@@ -278,20 +348,24 @@ def page_html(digest, now=None, local_offset_hours=3):
              f'<div class="mast"><div class="kicker">{local:%A, %d %B %Y}</div><h1>Today</h1>'
              f'<div class="state">Updated {local:%H:%M} Bahrain time · {digest["feeds_ok"]} of {digest["feeds_total"]} sources read</div></div>']
     sections = digest["sections"]
+    rates = rates_html(digest.get("money"), local_offset_hours)
     if not sections:
         parts.append('<div class="empty"><strong>No confirmed stories right now</strong>'
                      'The news sources may be unreachable. Press Refresh in a minute, or open the source report below.</div>')
     else:
-        parts.append(search_toolbar(sorted(sections)))
+        parts.append(search_toolbar(sorted(set(sections) | ({"Money"} if rates else set()))))
         top = pick_lead([s for stories in sections.values() for s in stories])
         if top:
             parts.append(lead_html(top, now))
         parts.append('<div class="flow">')
+        if rates and "Money" not in sections:
+            sections = {"Money": [], **sections}
         for cat, stories in sections.items():
             rest = [s for s in stories if s is not top]
-            if not rest:
+            if not rest and not (cat == "Money" and rates):
                 continue
-            parts.append(f'<section class="sec {CAT_CLASS.get(cat, "c-world")}" id="{_slug(cat)}"><h2>{_e(cat)}</h2>'
+            extra = rates if cat == "Money" else ""
+            parts.append(f'<section class="sec {CAT_CLASS.get(cat, "c-world")}" id="{_slug(cat)}"><h2>{_e(cat)}</h2>{extra}'
                          + "".join(story_html(s, now) for s in rest) + "</section>")
         parts.append('</div>')
     parts.append(f'<p class="foot">{digest["total_stories"]} stories. {digest["unconfirmed_dropped"]} stories were left out '

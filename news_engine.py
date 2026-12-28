@@ -440,6 +440,8 @@ def build_digest(now=None, fetch=_http_get, sources=None):
     picture = _take_picture(accepted)
     accepted = [i for i in accepted if not _is_picture(i)]
     accepted = [{**i, "category": "Pravasi"} if is_pravasi(i) else i for i in accepted]
+    accepted = [{**i, "category": "Money"} if i["category"] in cfg.MONEY_FROM_CATEGORIES
+                and re.search(cfg.MONEY_TITLE_PATTERN, i["title"].lower()) else i for i in accepted]
     groups = group_stories(accepted)
     dropped_weak = sum(1 for g in groups if not _enough_support(g))
     stories = [_story(g, now) for g in groups if _enough_support(g)]
