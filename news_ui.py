@@ -56,8 +56,6 @@ header[data-testid="stHeader"],footer,#MainMenu{display:none!important}
 .stop.full{background:var(--c);color:var(--bg)}
 .hl{display:block;font-size:var(--s3);font-weight:700;line-height:1.35;letter-spacing:-.01em;overflow-wrap:anywhere}
 .cat{font-size:var(--s1);font-weight:700;line-height:1.5rem}
-.story .pic{float:right;display:block;width:72px;height:72px;margin:4px 0 8px 16px;object-fit:cover;border-radius:12px;background:var(--line)}
-.story:after{content:"";display:block;clear:both}
 .story .sum{margin:4px 0 0}
 .sum{color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .meta{display:flex;flex-wrap:wrap;gap:0 8px;margin-top:8px;font-size:var(--s1);color:var(--muted)}
@@ -68,7 +66,7 @@ header[data-testid="stHeader"],footer,#MainMenu{display:none!important}
 .source-link:hover{color:var(--link)!important}
 
 .lead{display:block;background:var(--surface);border-radius:16px;padding:16px;margin:0 0 32px;overflow:hidden}
-.lead .pic{float:right;display:block;width:96px;height:96px;margin:4px 0 8px 16px;object-fit:cover;border-radius:12px;background:var(--line)}
+
 .lead .cat:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:8px}
 .lead .hl{font-size:var(--s4);font-weight:800;line-height:1.25;letter-spacing:-.02em}
 .lead .sum{margin:8px 0 0;-webkit-line-clamp:3}
@@ -101,8 +99,7 @@ details.foot{background:var(--surface);border-radius:16px;padding:16px}
 details.foot summary{cursor:pointer;font-weight:700}
 details.foot ul{margin:8px 0 0;padding-left:16px}
 @media(min-width:960px){.flow{columns:2;column-gap:48px}.flow>.sec{break-inside:avoid-column}
-.story .pic{width:96px;height:96px}
-.lead{padding:24px}.lead .pic{width:240px;height:160px;margin:0 0 0 32px}
+.lead{padding:24px}
 .filterbar,.archive-nav{flex-wrap:wrap}}
 """
 
@@ -177,8 +174,7 @@ def _picture(url, alt):
 def lead_html(story, now):
     cls = CAT_CLASS.get(story["category"], "c-world")
     summary = f'<p class="sum">{_e(story["summary"])}</p>' if story["summary"] else ""
-    pic = _picture(story.get("image"), story["title"])
-    return (f'<article class="lead searchable-story {cls}" data-category="{_e(story["category"])}">{pic}'
+    return (f'<article class="lead searchable-story {cls}" data-category="{_e(story["category"])}">'
             f'<div class="cat">{_e(story["category"])}</div><a class="hl" href="{_e(story["url"])}" target="_blank" rel="noopener">{_e(story["title"])}</a>'
             f'{summary}{_meta(story, now)}</article>')
 
@@ -186,7 +182,7 @@ def lead_html(story, now):
 def story_html(story, now):
     summary = f'<p class="sum">{_e(story["summary"])}</p>' if story["summary"] else ""
     cls = CAT_CLASS.get(story["category"], "c-world")
-    return (f'<article class="story searchable-story {cls}" data-category="{_e(story["category"])}">{_stop(story)}{_picture(story.get("image"), "")}'
+    return (f'<article class="story searchable-story {cls}" data-category="{_e(story["category"])}">{_stop(story)}'
             f'<a class="hl" href="{_e(story["url"])}" target="_blank" rel="noopener">{_e(story["title"])}</a>{summary}{_meta(story, now)}</article>')
 
 
@@ -195,7 +191,7 @@ def _must_know_story_html(story):
     summary = f'<p class="sum">{_e(story["summary"])}</p>' if story["summary"] else ""
     why = f'In the news for {story["days_seen"]} days' if story["days_seen"] > 1 else ""
     sources = _source_links(story)
-    return (f'<article class="story mk searchable-story {cls}" data-category="{_e(story["category"])}">{_stop(story)}{_picture(story.get("image"), "")}'
+    return (f'<article class="story mk searchable-story {cls}" data-category="{_e(story["category"])}">{_stop(story)}'
             f'<div class="cat">{_e(story["category"])}</div><a class="hl" href="{_e(story["url"])}" target="_blank" rel="noopener">{_e(story["title"])}</a>{summary}'
             f'<div class="meta">{_confirmation(story)}{f"<span>{_e(why)}</span>" if why else ""}'
             f'<span class="src">{sources}</span></div></article>')

@@ -172,50 +172,6 @@ def _parse_date(value):
     return parsed.astimezone(dt.timezone.utc)
 
 
-_IMG_TAG = re.compile(r"""<img\b[^>]*?\bsrc\s*=\s*["']([^"']+)["']""", re.I)
-
-
-def _feed_image(node, texts):
-    """The story's own photo from the feed: a media/enclosure tag first, then an image inside the text."""
-    best, best_width = "", -1
-    for child in node.iter():
-        tag = child.tag.split("}")[-1].lower()
-        url = html.unescape((child.get("url") or "").strip())
-        kind = f"{child.get('type') or ''} {child.get('medium') or ''}".lower()
-        is_photo = (tag == "thumbnail" or (tag == "content" and "}" in child.tag and url
-                    and ("image" in kind or not kind.strip()))
-                    or (tag == "enclosure" and "image" in kind))
-        if not is_photo or not url.startswith("https://"):
-            continue
-        width = int(child.get("width")) if (child.get("width") or "").isdigit() else 0
-        if width > best_width:
-            best, best_width = url, width
-    if best:
-        return best
-    for text in texts:
-        for url in _IMG_TAG.findall(html.unescape(text or "")):
-            if url.startswith("https://") and not re.search(r"pixel|tracker|1x1|\.gif|feedburner", url, re.I):
-                return url
-    return ""
-
-
-def _add_missing_photos(stories, read_page=None):
-    """Ask the outlets' own pages for a photo when the feed had none. Never stops the digest."""
-    read_page = read_page or _article_page
-    domains = {s["name"]: s["domains"] for s in cfg.SOURCES}
-
-    def one(story):
-        for src in story["sources"][:2]:
-            image = read_page(src["url"], domains.get(src["name"], []))[1]
-            if image:
-                return image
-        return ""
-    todo = [s for s in stories if not s.get("image")]
-    with ThreadPoolExecutor(max_workers=8) as pool:
-        for story, image in zip(todo, pool.map(one, todo)):
-            story["image"] = image
-
-
 def parse_feed(raw, source):
     """Return raw entries (title, url, summary, published) from an RSS 2.0, RDF or Atom document."""
     root = ET.fromstring(raw)
@@ -245,7 +201,6 @@ def parse_feed(raw, source):
             "title": _clean_text(fields.get("title")),
             "url": (fields.get("link") or "").strip(),
             "summary": summary[:300],
-            "image": _feed_image(node, summary_candidates),
             "published": _parse_date(fields.get("pubdate") or fields.get("published")
                                      or fields.get("updated") or fields.get("date")),
         })
@@ -430,7 +385,7 @@ def _story(group, now):
         "official": official,
         "published": newest.isoformat(),
         "score": round(score, 2),
-        "image": lead.get("image") or next((i["image"] for i in pubs.values() if i.get("image")), ""),
+        "image": lead.get("image", ""),
         "confirmation": ("Explainer" if group["category"] in cfg.EXPLAINER_CATEGORIES
                          else "Official source" if official and len(pubs) == 1
                          else f"Reported by {len(pubs)} outlets" if len(pubs) > 1
@@ -467,7 +422,7 @@ def build_digest(now=None, fetch=_http_get, sources=None):
                     e = {**e, "summary": ""}  # menu text is no summary; try the page itself
                 if not e.get("summary") and e.get("url") and _host_allowed(e["url"], src["domains"]):
                     summary, image = _article_page(e["url"], src["domains"])
-                    e = {**e, "summary": summary, "image": e.get("image") or image}
+                    e = {**e, "summary": summary, "image": image}
                 item = _accept(e, src, now, stats)
                 if item:
                     kept.append(item)
@@ -496,9 +451,6 @@ def build_digest(now=None, fetch=_http_get, sources=None):
         ranked = sorted((s for s in stories if s["category"] == cat), key=lambda s: -s["score"])
         if ranked:
             sections[cat] = ranked[: cfg.PER_CATEGORY.get(cat, 4)]
-
-    if fetch is _http_get:  # not in the offline tests
-        _add_missing_photos([s for ranked in sections.values() for s in ranked])
 
     ok = [k for k, v in stats_by_source.items() if not v["error"]]
     failed = [{"name": k, "error": v["error"]} for k, v in stats_by_source.items() if v["error"]]
