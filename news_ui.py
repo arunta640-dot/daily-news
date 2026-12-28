@@ -119,6 +119,7 @@ details.foot summary{cursor:pointer;font-weight:700}
 details.foot ul{margin:8px 0 0;padding-left:16px}
 @media(min-width:960px){.flow{columns:2;column-gap:48px}.flow>.sec{break-inside:avoid-column}
 .lead{padding:24px}
+.rate-row{grid-template-columns:1fr 1fr}
 .filterbar,.archive-nav{flex-wrap:wrap}}
 """
 
