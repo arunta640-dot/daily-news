@@ -84,6 +84,8 @@ header[data-testid="stHeader"],footer,#MainMenu{display:none!important}
 .rate .what,.rate .move{font-size:var(--s1);color:var(--muted)}
 .rate .what{font-weight:700;color:var(--ink)}
 .rate .big{font-size:var(--s4);font-weight:800;letter-spacing:-.02em;line-height:1.35;white-space:nowrap}
+.rate.wide{grid-column:1/-1;border-top:1px solid var(--line);padding-top:16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 16px}
+.rate.wide .what{flex-basis:100%}
 .rates details{border-top:1px solid var(--line);margin-top:16px}
 .rates summary{display:flex;align-items:center;min-height:40px;margin-bottom:-12px;font-weight:700;color:var(--link);cursor:pointer;list-style:none}
 .rates summary::-webkit-details-marker{display:none}
@@ -104,7 +106,7 @@ header[data-testid="stHeader"],footer,#MainMenu{display:none!important}
 .card .more{display:inline-flex;align-items:center;min-height:40px;margin:8px 0 -8px;font-weight:700;color:var(--link)}
 .word .w{font-size:var(--s5);font-weight:800;letter-spacing:-.03em;line-height:1.25;overflow-wrap:anywhere}
 .word .say{font-size:var(--s1);color:var(--muted)}
-.dn .word .mean{color:var(--ink)}
+.dn .card .mean{color:var(--ink)}
 .card .pic{display:block;width:calc(100% + 32px);margin:-16px -16px 16px;aspect-ratio:16/9;object-fit:cover;background:var(--line)}
 .card.picture p{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
 .otd{list-style:none;margin:8px 0 0;padding:0}
@@ -117,6 +119,7 @@ details.foot summary{cursor:pointer;font-weight:700}
 details.foot ul{margin:8px 0 0;padding-left:16px}
 @media(min-width:960px){.flow{columns:2;column-gap:48px}.flow>.sec{break-inside:avoid-column}
 .lead{padding:24px}
+.rate-row{grid-template-columns:1fr 1fr}
 .filterbar,.archive-nav{flex-wrap:wrap}}
 """
 
@@ -327,6 +330,13 @@ def rates_html(money, local_offset_hours=3):
                      f'<div class="big">₹{rupee["inr_per_bhd"]:.2f}</div><div class="move">{_move(rupee["moves"]["day"])}</div></div>')
         moves.append(("Dinar in rupees", rupee["moves"]))
         links.append('<a class="source-link" href="https://frankfurter.dev" target="_blank" rel="noopener">European Central Bank rates</a>')
+    share = (money or {}).get("nifty")
+    if share:
+        whole, part = f'{share["value"]:.2f}'.split(".")
+        tiles.append('<div class="rate wide"><div class="what">Nifty 50, India\'s share market</div>'
+                     f'<div class="big">{_indian(whole)}.{part}</div><div class="move">{_move(share["moves"]["day"])}</div></div>')
+        moves.append(("Nifty 50", share["moves"]))
+        links.append('<a class="source-link" href="https://www.nseindia.com" target="_blank" rel="noopener">National Stock Exchange</a>')
     if not tiles:
         return ""
     prices = ('<table><thead><tr><th>Gold</th><th>BHD</th><th>Rupees</th></tr></thead><tbody>' + "".join(rows) + '</tbody></table>') if rows else ""
@@ -337,8 +347,12 @@ def rates_html(money, local_offset_hours=3):
         notes.append("This is the world gold rate. Shops charge more, for making and tax, and India also adds import duty.")
     if rupee:
         notes.append("Exchange houses usually give a little less than this rupee rate.")
+    if share:
+        day = dt.date.fromisoformat(share["date"])
+        notes.append(f"Nifty is the closing value of {day.day} {day:%B}.")
+    source_text = ", ".join(links[:-1]) + " and " + links[-1] if len(links) > 1 else links[0]
     return (f'<div class="rates"><div class="rate-row">{"".join(tiles)}</div><details><summary>More rates</summary>{prices}{change}'
-            f'<p class="note">{" ".join(notes)}</p><p class="note">Rates from {" and ".join(links)}.</p></details></div>')
+            f'<p class="note">{" ".join(notes)}</p><p class="note">From {source_text}.</p></details></div>')
 
 
 def page_html(digest, now=None, local_offset_hours=3):
@@ -396,6 +410,10 @@ def learn_html(learn, now=None, local_offset_hours=3):
                      f'<div class="w">{_e(word["word"])}</div><div class="say">{_e(say)}</div>'
                      f'<p class="mean">{_e(word.get("meaning", ""))}</p>{ex}'
                      f'<a class="more" href="{_e(word["url"])}" target="_blank" rel="noopener">More at {_e(word["source"])}</a></section>')
+    tip = learn.get("money_card")
+    if tip:
+        cards.append(f'<section class="card c-money"><div class="label">Money in 1 minute</div><h3>{_e(tip["title"])}</h3>'
+                     f'<p>{_e(tip["text"])}</p><p class="mean"><b>Example:</b> {_e(tip["example"])}</p></section>')
     pic = learn.get("picture")
     if pic:
         summary = f'<p>{_e(pic["summary"])}</p>' if pic.get("summary") else ""
@@ -417,5 +435,5 @@ def learn_html(learn, now=None, local_offset_hours=3):
     else:
         parts.append('<div class="empty"><strong>Nothing to learn yet today</strong>'
                      "Couldn't load today's word and picture. They'll be back with the next update.</div>")
-    parts.append('<p class="foot">Everything here is taken word for word from Merriam-Webster, NASA and Wikipedia.</p></div>')
+    parts.append('<p class="foot">The money card is written for this app and is not advice. Everything else is taken word for word from Merriam-Webster, NASA and Wikipedia.</p></div>')
     return "".join(parts)

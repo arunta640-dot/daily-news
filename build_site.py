@@ -6,12 +6,14 @@
 GitHub Pages serves site/ so the page never sleeps, unlike a free Streamlit app.
 """
 import argparse
+import datetime as dt
 import json
 import os
 import shutil
 
 import learn
 import money
+import money_cards
 import news_engine
 import news_history
 import news_ui
@@ -172,6 +174,7 @@ if __name__ == "__main__":
         digest = news_engine.build_digest()
         digest["learn"] = learn.build_learn(picture=digest.get("picture"))
         digest["money"] = money.build_money()
+        digest["learn"]["money_card"] = money_cards.for_day((dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=3)).date())
     os.makedirs(args.out, exist_ok=True)
     shutil.copytree(ASSETS, args.out, dirs_exist_ok=True)  # app icons, manifest and offline support
     archive_history = news_history.load_days(days=30)

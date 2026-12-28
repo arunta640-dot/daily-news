@@ -4,10 +4,13 @@ Facts only. Nothing here predicts a price or tells anyone to buy or sell.
   * Gold: international rate from xaus.com, shown only when two gold-backed tokens (PAX Gold
     and Tether Gold), which trade on other markets, are close to it.
   * Rupee: European Central Bank reference rates from frankfurter.dev.
+  * Nifty 50: the closing value from the National Stock Exchange of India's own daily file.
   * Dinar: the Bahraini dinar is fixed at 0.376 to 1 US dollar.
 Each part is optional: if a source cannot be read or looks wrong, that part is left out.
 """
+import csv
 import datetime as dt
+import io
 import json
 
 import news_engine
@@ -15,6 +18,7 @@ import news_engine
 SPOT = "https://xaus.com/api/v1/spot?compact=1"
 HISTORY = "https://xaus.com/api/v1/history?days=90&compact=1"
 RUPEE = "https://api.frankfurter.dev/v1/{start}..?base=USD&symbols=INR"
+NIFTY = "https://archives.nseindia.com/content/indices/ind_close_all_{day:%d%m%Y}.csv"
 
 GRAMS_PER_OUNCE = 31.1034768
 BHD_PER_USD = 0.376
@@ -69,10 +73,44 @@ def rupee_per_usd(now, fetch):
     return {"inr": value, "date": day.isoformat(), "moves": _moves(value, day, series)}
 
 
+def _nifty_close(day, fetch):
+    """(date, close) from the exchange's file for `day` or up to 7 days before it (weekends, holidays)."""
+    for back in range(8):
+        wanted = day - dt.timedelta(days=back)
+        if wanted.weekday() > 4:
+            continue
+        try:
+            raw = fetch(NIFTY.format(day=wanted)).decode("utf-8", errors="replace")
+        except Exception:
+            continue  # no file on a holiday, or not published yet
+        for row in csv.DictReader(io.StringIO(raw)):
+            if (row.get("Index Name") or "").strip().lower() == "nifty 50":
+                date = dt.datetime.strptime(row["Index Date"].strip(), "%d-%m-%Y").date()
+                value = float(row["Closing Index Value"])
+                if date == wanted and value > 0:
+                    return date, value
+    return None
+
+
+def nifty(now, fetch):
+    india = (now + dt.timedelta(hours=5, minutes=30)).date()
+    last = _nifty_close(india, fetch)
+    if not last:
+        raise ValueError("no closing value in the last week")
+    day, value = last
+    moves = {}
+    for name, days in (("day", 1), ("week", 7), ("month", 30)):
+        old = _nifty_close(day - dt.timedelta(days=days), fetch)
+        moves[name] = {"pct": round((value / old[1] - 1) * 100, 2), "since": old[0].isoformat()} if old else None
+    if moves["day"] and abs(moves["day"]["pct"]) > 20:
+        raise ValueError("Nifty value looks wrong")
+    return {"value": value, "date": day.isoformat(), "moves": moves}
+
+
 def build_money(now=None, fetch=news_engine._http_get):
     """Never raises: a broken source just leaves its part out."""
     now = now or dt.datetime.now(dt.timezone.utc)
-    money = {"gold": None, "rupee": None, "errors": []}
+    money = {"gold": None, "rupee": None, "nifty": None, "errors": []}
     try:
         r = rupee_per_usd(now, fetch)
         money["rupee"] = {"inr_per_bhd": round(r["inr"] / BHD_PER_USD, 2), "date": r["date"], "moves": r["moves"]}
@@ -92,11 +130,15 @@ def build_money(now=None, fetch=news_engine._http_get):
         money["gold"] = gold
     except Exception as exc:
         money["errors"].append(f"Gold rate: {type(exc).__name__}: {exc}"[:160])
+    try:
+        money["nifty"] = nifty(now, fetch)
+    except Exception as exc:
+        money["errors"].append(f"Nifty: {type(exc).__name__}: {exc}"[:160])
     return money
 
 
 def notification_text(money):
-    """Two short lines for the top of the morning notification; empty when no rate could be read."""
+    """A few short lines for the top of the morning notification; empty when no rate could be read."""
     def move(m):
         day = (m or {}).get("day")
         if not day:
@@ -110,4 +152,7 @@ def notification_text(money):
         lines.append(f"GOLD 22 carat, 1 g: BHD {gold['bhd']['22']:.3f}{move(gold['moves'])}")
     if rupee:
         lines.append(f"1 DINAR: ₹{rupee['inr_per_bhd']:.2f}{move(rupee['moves'])}")
+    share = (money or {}).get("nifty")
+    if share:
+        lines.append(f"NIFTY 50: {share['value']:,.2f}{move(share['moves'])}")
     return "\n".join(lines) + "\n\n" if lines else ""
