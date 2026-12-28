@@ -140,8 +140,8 @@ class SiteTests(unittest.TestCase):
         digest = {"generated_at": "2026-11-29T03:00:00+00:00", "sections": {}, "feeds_ok": 1, "feeds_total": 2,
                   "total_stories": 0, "unconfirmed_dropped": 0}
         out = build_site.render(digest, {"from": None, "to": None, "days_covered": 0, "stories": []})
-        self.assertIn('id="must"', out)
-        self.assertIn('id="today"', out)
+        self.assertIn('id="pane-must"', out)
+        self.assertIn('id="pane-today"', out)
 
 
 if __name__ == "__main__":
