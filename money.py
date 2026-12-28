@@ -1,0 +1,95 @@
+"""Money facts for the Today tab: the gold rate and the rupee rate, and how they moved.
+
+Facts only. Nothing here predicts a price or tells anyone to buy or sell.
+  * Gold: international rate from xaus.com, shown only when two gold-backed tokens (PAX Gold
+    and Tether Gold), which trade on other markets, are close to it.
+  * Rupee: European Central Bank reference rates from frankfurter.dev.
+  * Dinar: the Bahraini dinar is fixed at 0.376 to 1 US dollar.
+Each part is optional: if a source cannot be read or looks wrong, that part is left out.
+"""
+import datetime as dt
+import json
+
+import news_engine
+
+SPOT = "https://xaus.com/api/v1/spot?compact=1"
+HISTORY = "https://xaus.com/api/v1/history?days=90&compact=1"
+RUPEE = "https://api.frankfurter.dev/v1/{start}..?base=USD&symbols=INR"
+
+GRAMS_PER_OUNCE = 31.1034768
+BHD_PER_USD = 0.376
+MAX_DIFFERENCE = 0.03    # the gold rate must be within 3% of the tokens backed by real gold
+MAX_AGE_HOURS = 96       # covers a long weekend, when the gold market is closed
+
+
+def _json(url, fetch):
+    return json.loads(fetch(url))
+
+
+def _time(value):
+    parsed = dt.datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=dt.timezone.utc)
+
+
+def _on_or_before(series, day):
+    """Latest (date, value) not after `day`, at most 6 days older, so holidays are bridged."""
+    found = [(d, v) for d, v in series if d <= day and (day - d).days <= 6]
+    return max(found) if found else None
+
+
+def _moves(now_value, today, series):
+    """Percent change since the last earlier trading day, a week ago and a month ago."""
+    out = {}
+    for name, days in (("day", 1), ("week", 7), ("month", 30)):
+        old = _on_or_before(series, today - dt.timedelta(days=days))
+        out[name] = {"pct": round((now_value / old[1] - 1) * 100, 2), "since": old[0].isoformat()} if old else None
+    return out
+
+
+def gold_usd(now, fetch):
+    """{'usd_oz', 'as_of', 'moves'}; raises when the rate cannot be trusted."""
+    spot = _json(SPOT, fetch)
+    price, as_of = float(spot["spot_usd_oz"]), _time(spot.get("price_as_of") or spot["updated_at"])
+    if spot.get("stale") or now - as_of > dt.timedelta(hours=MAX_AGE_HOURS):
+        raise ValueError("gold rate is old")
+    tokens = [float(spot[k]) for k in ("paxg_usd", "xaut_usd") if spot.get(k)]
+    if price <= 0 or not tokens or min(abs(price / t - 1) for t in tokens) > MAX_DIFFERENCE:
+        raise ValueError(f"gold rate not confirmed ({price:.0f}, tokens {tokens})")
+    series = [(dt.date.fromisoformat(str(p["d"])[:10]), float(p["c"])) for p in _json(HISTORY, fetch)["points"]]
+    return {"usd_oz": price, "as_of": as_of.isoformat(), "moves": _moves(price, as_of.date(), series)}
+
+
+def rupee_per_usd(now, fetch):
+    start = (now - dt.timedelta(days=45)).date().isoformat()
+    rates = _json(RUPEE.format(start=start), fetch)["rates"]
+    series = sorted((dt.date.fromisoformat(d), float(r["INR"])) for d, r in rates.items())
+    day, value = series[-1]
+    if (now.date() - day).days > 7 or not 40 < value < 250:
+        raise ValueError("rupee rate is old or looks wrong")
+    return {"inr": value, "date": day.isoformat(), "moves": _moves(value, day, series)}
+
+
+def build_money(now=None, fetch=news_engine._http_get):
+    """Never raises: a broken source just leaves its part out."""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    money = {"gold": None, "rupee": None, "errors": []}
+    try:
+        r = rupee_per_usd(now, fetch)
+        money["rupee"] = {"inr_per_bhd": round(r["inr"] / BHD_PER_USD, 2), "date": r["date"], "moves": r["moves"]}
+    except Exception as exc:
+        r = None
+        money["errors"].append(f"Rupee rate: {type(exc).__name__}: {exc}"[:160])
+    try:
+        g = gold_usd(now, fetch)
+        gram24 = g["usd_oz"] / GRAMS_PER_OUNCE
+        gram22 = gram24 * 22 / 24
+        gold = {"as_of": g["as_of"], "moves": g["moves"],
+                "bhd": {"22": round(gram22 * BHD_PER_USD, 3), "24": round(gram24 * BHD_PER_USD, 3),
+                        "pavan": round(gram22 * BHD_PER_USD * 8, 3)}}
+        if r:
+            gold["inr"] = {"22": round(gram22 * r["inr"]), "24": round(gram24 * r["inr"]),
+                           "pavan": round(gram22 * r["inr"] * 8)}
+        money["gold"] = gold
+    except Exception as exc:
+        money["errors"].append(f"Gold rate: {type(exc).__name__}: {exc}"[:160])
+    return money

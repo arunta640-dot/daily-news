@@ -11,11 +11,12 @@ import os
 import shutil
 
 import learn
+import money
 import news_engine
 import news_history
 import news_ui
 
-APP_NAME = "Pulari"  # Malayalam for dawn
+APP_NAME = "News Mate"
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
 
 PAGE_CSS = """
@@ -70,7 +71,9 @@ function setupSearch(pane){
    card.hidden=!(matchText&&matchCat);
   });
   pane.querySelectorAll('.sec').forEach(section=>{
-   section.hidden=!section.querySelector('.searchable-story:not([hidden])');
+   const rates=section.querySelector('.rates');
+   if(rates)rates.hidden=!!q||!(category==='all'||category==='Money');
+   section.hidden=!section.querySelector('.searchable-story:not([hidden])')&&!(rates&&!rates.hidden);
   });
   pane.querySelectorAll('.archive-group').forEach(group=>{
    group.hidden=!group.querySelector('.searchable-story:not([hidden])');
@@ -82,7 +85,7 @@ function setupSearch(pane){
    const target=pane.querySelector('#'+CSS.escape(chip.dataset.dateTarget));
    chip.hidden=!target||target.hidden;
   });
-  if(empty)empty.hidden=!cards.length||cards.some(card=>!card.hidden);
+  if(empty)empty.hidden=!cards.length||cards.some(card=>!card.hidden)||!!pane.querySelector('.rates:not([hidden])');
  }
  input.addEventListener('input',apply);
  pane.clearSearch=()=>{input.value='';apply();};
@@ -168,6 +171,7 @@ if __name__ == "__main__":
     else:
         digest = news_engine.build_digest()
         digest["learn"] = learn.build_learn(picture=digest.get("picture"))
+        digest["money"] = money.build_money()
     os.makedirs(args.out, exist_ok=True)
     shutil.copytree(ASSETS, args.out, dirs_exist_ok=True)  # app icons, manifest and offline support
     archive_history = news_history.load_days(days=30)
