@@ -3,18 +3,27 @@ import json
 import unittest
 
 import money
+import money_cards
 import news_engine as ne
 import news_ui
 
 NOW = dt.datetime(2026, 12, 28, 20, tzinfo=dt.timezone.utc)
 
 
-def fake(spot=None, history=None, rupee=None):
+NIFTY = {"28122026": 25250, "24122026": 25000, "21122026": 25500, "27112026": 25250}
+
+
+def fake(spot=None, history=None, rupee=None, shares=NIFTY):
     s = {"spot_usd_oz": 3600, "price_as_of": "2026-12-28T19:00:00Z", "paxg_usd": 3580, "xaut_usd": 3585, **(spot or {})}
     h = history or [{"d": "2026-11-27", "c": 4000}, {"d": "2026-12-21", "c": 3600}, {"d": "2026-12-25", "c": 3750}]
     r = rupee or {"2026-11-27": {"INR": 92}, "2026-12-21": {"INR": 94}, "2026-12-24": {"INR": 93}, "2026-12-28": {"INR": 94}}
 
     def get(url):
+        if "nseindia" in url:
+            key = url[-12:-4]
+            if key not in shares:
+                raise OSError("404")
+            return f"Index Name,Index Date,Closing Index Value\nNifty Next 50,x,1\nNifty 50,{key[:2]}-{key[2:4]}-{key[4:]},{shares[key]}\n".encode()
         if "spot" in url:
             return json.dumps(s).encode()
         if "history" in url:
@@ -46,7 +55,7 @@ class MoneyTests(unittest.TestCase):
         def broken(url):
             raise OSError("down")
         m = money.build_money(NOW, broken)
-        self.assertEqual(len(m["errors"]), 2)
+        self.assertEqual(len(m["errors"]), 3)
         self.assertEqual(news_ui.rates_html(m), "")
         self.assertEqual(news_ui.rates_html(None), "")
 
@@ -55,6 +64,21 @@ class MoneyTests(unittest.TestCase):
         out = news_ui.rates_html(m)
         self.assertIn("BHD", out)
         self.assertNotIn("₹", out)
+
+    def test_nifty_skips_holidays(self):
+        n = money.build_money(NOW, fake())["nifty"]
+        self.assertEqual((n["value"], n["date"]), (25250, "2026-12-28"))
+        self.assertEqual(n["moves"]["day"], {"pct": 1.0, "since": "2026-12-24"})
+        self.assertEqual(n["moves"]["week"]["pct"], -0.98)
+        early = dt.datetime(2026, 12, 28, 2, 20, tzinfo=dt.timezone.utc)
+        self.assertEqual(money.nifty(early, fake(shares={"24122026": 25000, "23122026": 25100}))["date"], "2026-12-24")
+        self.assertIsNone(money.build_money(NOW, fake(shares={}))["nifty"])
+
+    def test_money_cards(self):
+        days = [dt.date(2027, 1, 1) + dt.timedelta(days=i) for i in range(len(money_cards.CARDS))]
+        self.assertEqual(len({money_cards.for_day(d)["title"] for d in days}), len(money_cards.CARDS))
+        out = news_ui.learn_html({"money_card": money_cards.for_day(days[0])}, NOW)
+        self.assertIn("Money in 1 minute", out)
 
     def test_words_and_indian_commas(self):
         self.assertEqual([news_ui._indian(n) for n in (950, 9891, 79132, 1234567)], ["950", "9,891", "79,132", "12,34,567"])
@@ -70,6 +94,6 @@ class MoneyTests(unittest.TestCase):
 
     def test_notification_starts_with_the_rates(self):
         self.assertEqual(money.notification_text(money.build_money(NOW, fake())),
-                         "GOLD 22 carat, 1 g: BHD 39.893, down 4.0%\n1 DINAR: ₹250.00, up 1.1%\n\n")
+                         "GOLD 22 carat, 1 g: BHD 39.893, down 4.0%\n1 DINAR: ₹250.00, up 1.1%\nNIFTY 50: 25,250.00, up 1.0%\n\n")
         self.assertEqual(money.notification_text(None), "")
         self.assertEqual(money.notification_text({"gold": None, "rupee": None}), "")
