@@ -1,4 +1,4 @@
-# Daily News
+# Pulari (Daily News)
 
 Everyday news (India, Bahrain & Gulf, World, Economy, Health, Technology, Science, Sports) from a whitelist of established outlets, delivered as a phone notification and a simple web page. No investing features, no Instagram, no Telegram.
 
