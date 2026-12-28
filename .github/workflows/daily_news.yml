@@ -1,10 +1,11 @@
 name: Daily news
 on:
   schedule:
-    # Two start times: GitHub often starts scheduled runs late (on 20 Dec it was 6 hours late).
-    # Whichever run starts first makes the edition; the other sees today's edition and stops.
-    - cron: "41 2 * * *"  # 05:41 Bahrain time
-    - cron: "17 3 * * *"  # 06:17 Bahrain time
+    # GitHub starts scheduled runs late (about 6 hours late in Dec 2026).
+    # So it is asked every 30 minutes through the night. Runs that start before 05:20 Bahrain
+    # time stop at once; the first one after 05:20 makes the edition; the rest see it and stop.
+    - cron: "11,41 17-23 * * *"  # 20:11 to 02:41 Bahrain time
+    - cron: "11,41 0-4 * * *"    # 03:11 to 07:41 Bahrain time
   workflow_dispatch:
     inputs:
       test_only:
@@ -41,11 +42,17 @@ jobs:
       skip: ${{ steps.check.outputs.skip }}
     steps:
       - uses: actions/checkout@v4
-      - name: Check whether today's edition is already out
+        with:
+          ref: ${{ github.ref_name }}  # the newest files, so a run that waited sees today's edition
+      - name: Check the time and whether today's edition is already out
         id: check
         run: |
-          if [ "${{ github.event_name }}" = "schedule" ] && [ -f "news_history/$(date -u +%F).json" ]; then
-            echo "Today's edition was already made by the other morning run, so this run stops here."
+          now=$(date -u +%H%M)
+          if [ "${{ github.event_name }}" = "schedule" ] && { [ "$now" -lt 0220 ] || [ "$now" -ge 2000 ]; }; then
+            echo "Too early for the morning edition (before 05:20 Bahrain time), so this run stops here."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "schedule" ] && [ -f "news_history/$(date -u +%F).json" ]; then
+            echo "Today's edition was already made by an earlier run, so this run stops here."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
