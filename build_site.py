@@ -54,7 +54,7 @@ SCRIPT = """
 const tabs=[...document.querySelectorAll('.tabs button')],panes=[...document.querySelectorAll('.pane')];
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 const find=document.querySelector('.find');
-function show(id){find.hidden=id==='learn';tabs.forEach(t=>t.setAttribute('aria-selected',String(t.dataset.t===id)));panes.forEach(p=>p.hidden=p.id!==id);}
+function show(id){find.hidden=id==='learn';tabs.forEach(t=>t.setAttribute('aria-selected',String(t.dataset.t===id)));panes.forEach(p=>p.hidden=p.id!=='pane-'+id);}
 tabs.forEach(t=>t.addEventListener('click',()=>{show(t.dataset.t);history.replaceState(null,'','#'+t.dataset.t);window.scrollTo(0,0);}));
 function setupSearch(pane){
  const input=pane.querySelector('.story-search'),chips=[...pane.querySelectorAll('.filter-chip')],empty=pane.querySelector('.no-results');
@@ -150,10 +150,10 @@ def render(digest, must_know, archive_history=None):
 <button role="tab" data-t="today" aria-selected="false">{_icon("today")}Today</button>
 <button role="tab" data-t="learn" aria-selected="false">{_icon("learn")}Learn</button>
 <button role="tab" data-t="archive" aria-selected="false">{_icon("archive")}Archive</button></div>
-<div class="pane" id="must">{news_ui.must_know_html(must_know)}</div>
-<div class="pane" id="today" hidden>{news_ui.page_html(digest)}</div>
-<div class="pane" id="learn" hidden>{news_ui.learn_html(digest.get("learn"))}</div>
-<div class="pane" id="archive" hidden>{news_ui.archive_html(archive_history or [])}</div>
+<div class="pane" id="pane-must">{news_ui.must_know_html(must_know)}</div>
+<div class="pane" id="pane-today" hidden>{news_ui.page_html(digest)}</div>
+<div class="pane" id="pane-learn" hidden>{news_ui.learn_html(digest.get("learn"))}</div>
+<div class="pane" id="pane-archive" hidden>{news_ui.archive_html(archive_history or [])}</div>
 </main><script>{SCRIPT}</script></body></html>"""
 
 
