@@ -88,8 +88,20 @@ PLACES = {"bahrain": ((GULF_NEWS, gulf_news), (BAHRAIN_SHOPS, bahrain_shops)),
           "kerala": ((JOS_ALUKKAS, jos_alukkas), (KERALA_RATES, kerala_rates), (GROWW, groww))}
 
 
-def read_place(place, today, fetch, moves, world22=None):
-    """({'22', '24', 'pavan', 'date', 'moves', 'shops'} or None, errors). `world22` is the world rate in the same money."""
+def _undo_early_date(shops, series, settled):
+    """After midnight some sites put the new date on yesterday's rate. Give such rates their real day back."""
+    trimmed = False
+    while len(series) > 1 and series[-1][0] > settled and series[-1][1] == series[-2][1]:
+        series, trimmed = series[:-1], True
+    for shop in shops if trimmed else []:
+        if shop["date"] > settled and shop["22"] == series[-1][1]:
+            shop["date"] = series[-1][0]
+    return series
+
+
+def read_place(place, today, fetch, moves, world22=None, settled=None):
+    """({'22', '24', 'pavan', 'date', 'moves', 'shops'} or None, errors). `world22` is the world rate in the same money;
+    `settled` is the last day whose shop rate has surely been set."""
     shops, series, errors = [], [], []
     for url, parse in PLACES[place]:
         try:
@@ -98,6 +110,7 @@ def read_place(place, today, fetch, moves, world22=None):
             series = series or history
         except Exception as exc:
             errors.append(f"Gold in {place.title()} ({url.split('/')[2]}): {type(exc).__name__}: {exc}"[:160])
+    series = _undo_early_date(shops, series, settled or today)
     low, high = NORMAL[place]
     good = []
     for shop in shops:
