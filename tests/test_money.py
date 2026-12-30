@@ -110,6 +110,19 @@ class MoneyTests(unittest.TestCase):
         self.assertNotIn("Gold bill", news_ui.rates_html({**m, "gold": None}))
         self.assertIn('"kerala": null', html.unescape(gold_bill.bill_html({"bahrain": m["gold"]["bahrain"], "kerala": None}, None)))
 
+    def test_new_date_on_yesterdays_rate_is_not_a_new_rate(self):
+        """After midnight in India the site already says 29 Dec, with the rate of 28 Dec."""
+        page = PAGES[gold_shops.JOS_ALUKKAS].replace("28-12-26", "29-12-26").replace("Per Gram ", "Per Gram 29 Dec 2026 ₹ 11,485 0% ")
+        spot = {"price_as_of": "2026-12-29T02:00:00Z"}
+        for hour, since in ((dt.datetime(2026, 12, 28, 18, 33), "2026-12-27"), (dt.datetime(2026, 12, 29, 2, 36), "2026-12-27"),
+                            (dt.datetime(2026, 12, 29, 9, 0), "2026-12-28")):
+            kerala = money.build_money(hour.replace(tzinfo=dt.timezone.utc), fake(spot=spot, pages={**PAGES, gold_shops.JOS_ALUKKAS: page}))["gold"]["kerala"]
+            self.assertEqual(kerala["moves"]["day"]["since"], since)
+            self.assertEqual(kerala["date"], "2026-12-29" if hour.hour == 9 else "2026-12-28")
+        page = PAGES[gold_shops.JOS_ALUKKAS].replace("28-12-26", "29-12-26")  # new date on top, not yet in the list
+        kerala = money.build_money(NOW, fake(pages={**PAGES, gold_shops.JOS_ALUKKAS: page}))["gold"]["kerala"]
+        self.assertEqual((kerala["date"], kerala["moves"]["day"]["since"]), ("2026-12-28", "2026-12-27"))
+
     def test_shop_date_near_new_year(self):
         self.assertEqual(gold_shops._near_year("31", "Dec", dt.date(2027, 1, 1)), dt.date(2026, 12, 31))
 

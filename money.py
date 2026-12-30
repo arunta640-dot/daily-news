@@ -127,9 +127,10 @@ def build_money(now=None, fetch=news_engine._http_get):
     except Exception as exc:
         money["errors"].append(f"World gold rate: {type(exc).__name__}: {exc}"[:160])
     today = (now + dt.timedelta(hours=3)).date()
+    settled = (now - dt.timedelta(hours=4)).date()  # shops set the new rate from about 07:00 Bahrain time
     gold = {"world": world}
     for place, unit in (("bahrain", "bhd"), ("kerala", "inr")):
-        gold[place], errors = gold_shops.read_place(place, today, fetch, _moves, (world or {}).get(unit))
+        gold[place], errors = gold_shops.read_place(place, today, fetch, _moves, (world or {}).get(unit), settled)
         money["errors"] += errors
     money["gold"] = gold if gold["bahrain"] or gold["kerala"] else None
     try:
