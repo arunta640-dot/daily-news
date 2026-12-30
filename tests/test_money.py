@@ -1,7 +1,10 @@
 import datetime as dt
+import html
 import json
+import re
 import unittest
 
+import gold_bill
 import gold_shops
 import money
 import money_cards
@@ -97,6 +100,15 @@ class MoneyTests(unittest.TestCase):
         same = {**PAGES, gold_shops.GROWW: PAGES[gold_shops.GROWW].replace("11,490", "11,485")}
         out = news_ui.rates_html(money.build_money(NOW, fake(pages=same)))
         self.assertEqual(out.count("Lowest"), 1)
+
+    def test_gold_bill_starts_with_the_shop_rates(self):
+        m = money.build_money(NOW, fake())
+        out = news_ui.rates_html(m)
+        data = json.loads(html.unescape(re.search(r'data-gold="([^"]+)"', out)[1]))
+        self.assertEqual(data, {"rates": {"bahrain": 40.8, "kerala": 11485}, "tax": {"bahrain": 10, "kerala": 3}, "dinar": 250.0})
+        self.assertIn('class="bill" hidden', out)
+        self.assertNotIn("Gold bill", news_ui.rates_html({**m, "gold": None}))
+        self.assertIn('"kerala": null', html.unescape(gold_bill.bill_html({"bahrain": m["gold"]["bahrain"], "kerala": None}, None)))
 
     def test_shop_date_near_new_year(self):
         self.assertEqual(gold_shops._near_year("31", "Dec", dt.date(2027, 1, 1)), dt.date(2026, 12, 31))

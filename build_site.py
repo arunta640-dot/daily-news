@@ -11,6 +11,7 @@ import json
 import os
 import shutil
 
+import gold_bill
 import learn
 import money
 import money_cards
@@ -147,7 +148,7 @@ def render(digest, must_know, archive_history=None):
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="{APP_NAME}">
 <meta name="mobile-web-app-capable" content="yes">
-<style>{news_ui.CSS}{PAGE_CSS}</style></head>
+<style>{news_ui.CSS}{gold_bill.CSS}{PAGE_CSS}</style></head>
 <body><main>
 <header class="bar"><div class="brand"><img src="icon-192.png" alt="" width="32" height="32">{APP_NAME}</div>
 <button class="find" type="button" aria-label="Search" aria-expanded="false">{_icon("find")}</button></header>
@@ -159,7 +160,7 @@ def render(digest, must_know, archive_history=None):
 <div class="pane" id="pane-today" hidden>{news_ui.page_html(digest)}</div>
 <div class="pane" id="pane-learn" hidden>{news_ui.learn_html(digest.get("learn"))}</div>
 <div class="pane" id="pane-archive" hidden>{news_ui.archive_html(archive_history or [])}</div>
-</main><script>{SCRIPT}</script></body></html>"""
+</main><script>{SCRIPT}{gold_bill.SCRIPT}</script></body></html>"""
 
 
 if __name__ == "__main__":

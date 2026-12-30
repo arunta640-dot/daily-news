@@ -3,6 +3,7 @@ import datetime as dt
 import re
 import html
 
+import gold_bill
 import news_config as cfg
 
 # One colour per category (like metro lines). Light and dark variants live in the CSS below.
@@ -80,12 +81,13 @@ header[data-testid="stHeader"],footer,#MainMenu{display:none!important}
 
 /* Money rates */
 .rates{background:var(--surface);border-radius:16px;padding:16px;margin:0 0 24px;break-inside:avoid}
-.rate-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:16px}
+.rate-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(max(8.5rem,34%),1fr));gap:16px}
 .rate .what,.rate .move{font-size:var(--s1);color:var(--muted)}
 .rate .what{font-weight:700;color:var(--ink)}
 .rate .big{font-size:var(--s4);font-weight:800;letter-spacing:-.02em;line-height:1.35;white-space:nowrap}
 .rates .note.top{margin:0 0 16px}
 .rates details{border-top:1px solid var(--line);margin-top:16px}
+.rates details[hidden]{display:none}
 .rates summary{display:flex;align-items:center;min-height:40px;margin-bottom:-12px;font-weight:700;color:var(--link);cursor:pointer;list-style:none}
 .rates summary::-webkit-details-marker{display:none}
 .rates details[open] summary{margin-bottom:0}
@@ -377,7 +379,7 @@ def rates_html(money, local_offset_hours=3):
         notes.append(f'Nifty is the closing value of {_day(share["date"])}.')
     source = f'<p class="note">Dinar and Nifty from {" and ".join(links)}.</p>' if links else ""
     return (f'<div class="rates">{head}<div class="rate-row">{"".join(tiles)}</div><details><summary>More rates</summary>{prices}{shops}{change}'
-            f'<p class="note">{" ".join(notes)}</p>{source}</details></div>')
+            f'<p class="note">{" ".join(notes)}</p>{source}</details>{gold_bill.bill_html(gold, rupee) if bahrain or kerala else ""}</div>')
 
 
 def page_html(digest, now=None, local_offset_hours=3):
