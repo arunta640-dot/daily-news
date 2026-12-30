@@ -84,8 +84,7 @@ header[data-testid="stHeader"],footer,#MainMenu{display:none!important}
 .rate .what,.rate .move{font-size:var(--s1);color:var(--muted)}
 .rate .what{font-weight:700;color:var(--ink)}
 .rate .big{font-size:var(--s4);font-weight:800;letter-spacing:-.02em;line-height:1.35;white-space:nowrap}
-.rate.wide{grid-column:1/-1;border-top:1px solid var(--line);padding-top:16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 16px}
-.rate.wide .what{flex-basis:100%}
+.rates .note.top{margin:0 0 16px}
 .rates details{border-top:1px solid var(--line);margin-top:16px}
 .rates summary{display:flex;align-items:center;min-height:40px;margin-bottom:-12px;font-weight:700;color:var(--link);cursor:pointer;list-style:none}
 .rates summary::-webkit-details-marker{display:none}
@@ -312,47 +311,73 @@ def _pct(move):
     return f"{move['pct']:+.1f}%".replace("-", "−") if move else "–"
 
 
+def _day(iso):
+    day = dt.date.fromisoformat(iso)
+    return f"{day.day} {day:%b}"
+
+
+def _rate_tile(what, big, moves):
+    return (f'<div class="rate"><div class="what">{what}</div><div class="big">{big}</div>'
+            f'<div class="move">{_move((moves or {}).get("day"))}</div></div>')
+
+
+def _shops_table(place, gold, money_text):
+    shops = gold["shops"]
+    differ = shops[0]["22"] < shops[-1]["22"]
+    rows = "".join(f'<tr><td><a class="source-link" href="{_e(s["url"])}" target="_blank" rel="noopener">{_e(s["name"])}</a>'
+                   f'{" <b>Lowest</b>" if differ and s["22"] == shops[0]["22"] else ""}</td>'
+                   f'<td>{money_text(s["22"])}</td><td>{_day(s["date"])}</td></tr>' for s in shops)
+    return f'<table><thead><tr><th>{place}</th><th>22 carat, 1 g</th><th>Date</th></tr></thead><tbody>{rows}</tbody></table>'
+
+
 def rates_html(money, local_offset_hours=3):
-    """Gold and rupee rates. Facts only; empty when no rate could be read."""
-    gold, rupee = (money or {}).get("gold"), (money or {}).get("rupee")
-    tiles, rows, moves, links = [], [], [], []
-    if gold:
-        tiles.append('<div class="rate"><div class="what">Gold, 22 carat, 1 g</div>'
-                     f'<div class="big">BHD {gold["bhd"]["22"]:.3f}</div><div class="move">{_move(gold["moves"]["day"])}</div></div>')
-        inr = gold.get("inr") or {}
-        for key, label in (("22", "22 carat, 1 g"), ("24", "24 carat, 1 g"), ("pavan", "1 pavan (8 g, 22 carat)")):
-            rupees = f'₹{_indian(inr[key])}' if key in inr else "–"
-            rows.append(f'<tr><td>{label}</td><td>{gold["bhd"][key]:.3f}</td><td>{rupees}</td></tr>')
-        moves.append(("Gold", gold["moves"]))
-        links.append('<a class="source-link" href="https://xaus.com" target="_blank" rel="noopener">xaus.com</a>')
+    """Shop gold rates, rupee and Nifty. Facts only; empty when nothing could be read."""
+    money = money or {}
+    gold, rupee, share = money.get("gold") or {}, money.get("rupee"), money.get("nifty")
+    bahrain, kerala, world = gold.get("bahrain"), gold.get("kerala"), gold.get("world")
+    dinar, rupees = (lambda v: f"BHD {v:.3f}"), (lambda v: f"₹{_indian(round(v))}")
+    tiles, moves, links = [], [], []
+    if bahrain:
+        tiles.append(_rate_tile("Bahrain gold, 1 g", dinar(bahrain["22"]), bahrain["moves"]))
+        moves.append(("Bahrain gold", bahrain["moves"]))
+    if kerala:
+        tiles.append(_rate_tile("Kerala gold, 1 g", rupees(kerala["22"]), kerala["moves"]))
+        moves.append(("Kerala gold", kerala["moves"]))
     if rupee:
-        tiles.append('<div class="rate"><div class="what">1 dinar in rupees</div>'
-                     f'<div class="big">₹{rupee["inr_per_bhd"]:.2f}</div><div class="move">{_move(rupee["moves"]["day"])}</div></div>')
+        tiles.append(_rate_tile("1 dinar in rupees", f'₹{rupee["inr_per_bhd"]:.2f}', rupee["moves"]))
         moves.append(("Dinar in rupees", rupee["moves"]))
         links.append('<a class="source-link" href="https://frankfurter.dev" target="_blank" rel="noopener">European Central Bank rates</a>')
-    share = (money or {}).get("nifty")
     if share:
         whole, part = f'{share["value"]:.2f}'.split(".")
-        tiles.append('<div class="rate wide"><div class="what">Nifty 50, India\'s share market</div>'
-                     f'<div class="big">{_indian(whole)}.{part}</div><div class="move">{_move(share["moves"]["day"])}</div></div>')
+        tiles.append(_rate_tile("Nifty 50", f"{_indian(whole)}.{part}", share["moves"]))
         moves.append(("Nifty 50", share["moves"]))
         links.append('<a class="source-link" href="https://www.nseindia.com" target="_blank" rel="noopener">National Stock Exchange</a>')
     if not tiles:
         return ""
-    prices = ('<table><thead><tr><th>Gold</th><th>BHD</th><th>Rupees</th></tr></thead><tbody>' + "".join(rows) + '</tbody></table>') if rows else ""
+    head = '<p class="note top">Gold is the 22 carat shop rate, before making charge and tax.</p>' if bahrain or kerala else ""
+    prices = ""
+    if bahrain or kerala:
+        rows = "".join(f'<tr><td>{label}</td><td>{dinar(bahrain[key]) if bahrain and bahrain[key] else "–"}</td>'
+                       f'<td>{rupees(kerala[key]) if kerala and kerala[key] else "–"}</td></tr>'
+                       for key, label in (("22", "22 carat, 1 g"), ("24", "24 carat, 1 g"), ("pavan", "1 pavan (8 g)")))
+        if world:
+            rows += (f'<tr><td>World rate, 22 carat</td><td>{dinar(world["bhd"])}</td>'
+                     f'<td>{rupees(world["inr"]) if world["inr"] else "–"}</td></tr>')
+        prices = f'<table><thead><tr><th>Gold</th><th>Bahrain</th><th>Kerala</th></tr></thead><tbody>{rows}</tbody></table>'
+    shops = (_shops_table("Bahrain", bahrain, dinar) if bahrain else "") + (_shops_table("Kerala", kerala, rupees) if kerala else "")
     change = ('<table><thead><tr><th>Change in</th><th>1 week</th><th>1 month</th></tr></thead><tbody>'
-              + "".join(f'<tr><td>{n}</td><td>{_pct(m["week"])}</td><td>{_pct(m["month"])}</td></tr>' for n, m in moves) + '</tbody></table>')
+              + "".join(f'<tr><td>{n}</td><td>{_pct((m or {}).get("week"))}</td><td>{_pct((m or {}).get("month"))}</td></tr>'
+                        for n, m in moves) + '</tbody></table>')
     notes = []
-    if gold:
-        notes.append("This is the world gold rate. Shops charge more, for making and tax, and India also adds import duty.")
+    if bahrain or kerala:
+        notes.append("The gold rate on top is the middle of these places. Ask the shop for the making charge too, because it can change the final bill more than the gold rate does.")
     if rupee:
         notes.append("Exchange houses usually give a little less than this rupee rate.")
     if share:
-        day = dt.date.fromisoformat(share["date"])
-        notes.append(f"Nifty is the closing value of {day.day} {day:%B}.")
-    source_text = ", ".join(links[:-1]) + " and " + links[-1] if len(links) > 1 else links[0]
-    return (f'<div class="rates"><div class="rate-row">{"".join(tiles)}</div><details><summary>More rates</summary>{prices}{change}'
-            f'<p class="note">{" ".join(notes)}</p><p class="note">From {source_text}.</p></details></div>')
+        notes.append(f'Nifty is the closing value of {_day(share["date"])}.')
+    source = f'<p class="note">Dinar and Nifty from {" and ".join(links)}.</p>' if links else ""
+    return (f'<div class="rates">{head}<div class="rate-row">{"".join(tiles)}</div><details><summary>More rates</summary>{prices}{shops}{change}'
+            f'<p class="note">{" ".join(notes)}</p>{source}</details></div>')
 
 
 def page_html(digest, now=None, local_offset_hours=3):
