@@ -1,7 +1,8 @@
 """Money facts for the Today tab: the gold rate and the rupee rate, and how they moved.
 
 Facts only. Nothing here predicts a price or tells anyone to buy or sell.
-  * Gold: international rate from xaus.com, shown only when two gold-backed tokens (PAX Gold
+  * Shop gold rates in Bahrain and Kerala: see gold_shops.py. Never converted from one country to the other.
+  * World gold rate, for comparison: international rate from xaus.com, shown only when two gold-backed tokens (PAX Gold
     and Tether Gold), which trade on other markets, are close to it.
   * Rupee: European Central Bank reference rates from frankfurter.dev.
   * Nifty 50: the closing value from the National Stock Exchange of India's own daily file.
@@ -13,6 +14,7 @@ import datetime as dt
 import io
 import json
 
+import gold_shops
 import news_engine
 
 SPOT = "https://xaus.com/api/v1/spot?compact=1"
@@ -117,19 +119,19 @@ def build_money(now=None, fetch=news_engine._http_get):
     except Exception as exc:
         r = None
         money["errors"].append(f"Rupee rate: {type(exc).__name__}: {exc}"[:160])
+    world = None
     try:
         g = gold_usd(now, fetch)
-        gram24 = g["usd_oz"] / GRAMS_PER_OUNCE
-        gram22 = gram24 * 22 / 24
-        gold = {"as_of": g["as_of"], "moves": g["moves"],
-                "bhd": {"22": round(gram22 * BHD_PER_USD, 3), "24": round(gram24 * BHD_PER_USD, 3),
-                        "pavan": round(gram22 * BHD_PER_USD * 8, 3)}}
-        if r:
-            gold["inr"] = {"22": round(gram22 * r["inr"]), "24": round(gram24 * r["inr"]),
-                           "pavan": round(gram22 * r["inr"] * 8)}
-        money["gold"] = gold
+        gram22 = g["usd_oz"] / GRAMS_PER_OUNCE * 22 / 24
+        world = {"bhd": round(gram22 * BHD_PER_USD, 3), "inr": round(gram22 * r["inr"]) if r else None, "moves": g["moves"]}
     except Exception as exc:
-        money["errors"].append(f"Gold rate: {type(exc).__name__}: {exc}"[:160])
+        money["errors"].append(f"World gold rate: {type(exc).__name__}: {exc}"[:160])
+    today = (now + dt.timedelta(hours=3)).date()
+    gold = {"world": world}
+    for place, unit in (("bahrain", "bhd"), ("kerala", "inr")):
+        gold[place], errors = gold_shops.read_place(place, today, fetch, _moves, (world or {}).get(unit))
+        money["errors"] += errors
+    money["gold"] = gold if gold["bahrain"] or gold["kerala"] else None
     try:
         money["nifty"] = nifty(now, fetch)
     except Exception as exc:
@@ -148,8 +150,10 @@ def notification_text(money):
         return f", {'up' if day['pct'] > 0 else 'down'} {abs(day['pct']):.1f}%"
     gold, rupee = (money or {}).get("gold"), (money or {}).get("rupee")
     lines = []
-    if gold:
-        lines.append(f"GOLD 22 carat, 1 g: BHD {gold['bhd']['22']:.3f}{move(gold['moves'])}")
+    if gold and gold["bahrain"]:
+        lines.append(f"BAHRAIN GOLD 22 carat, 1 g: BHD {gold['bahrain']['22']:.3f}{move(gold['bahrain']['moves'])}")
+    if gold and gold["kerala"]:
+        lines.append(f"KERALA GOLD 22 carat, 1 g: ₹{gold['kerala']['22']:,.0f}{move(gold['kerala']['moves'])}")
     if rupee:
         lines.append(f"1 DINAR: ₹{rupee['inr_per_bhd']:.2f}{move(rupee['moves'])}")
     share = (money or {}).get("nifty")
